@@ -1,0 +1,307 @@
+--- a/environment/app/rank_trace_pkg/attribution.py
++++ b/environment/app/rank_trace_pkg/attribution.py
+@@ -1,16 +1,33 @@
+ # SPDX-License-Identifier: MIT
+-# Fault attribution. Baseline blames every affected query on index lag,
+-# which is exactly the misdiagnosis this task exists to remove.
++# Per-cause attribution. One query may carry several causes at once, so
++# cause sets overlap and the union is counted separately from the sum.
++from .freshness import gauge, live_events
+ 
+ 
+ def attribute(known, thresholds, expected_version):
+-    affected = set()
+-    for trace_id, events in known.items():
+-        for event in events:
+-            if event.get("stage") == "recall" and int(event.get("index_lag_ms", 0)) >= thresholds["index_lag_ms"]:
+-                affected.add(trace_id)
+-    return {
+-        "index_lag": set(affected),
+-        "stale_feature": set(),
+-        "scoring_drift": set(),
++    lag_rows = live_events(known, "recall")
++    _, lag_events, lag_queries = gauge(lag_rows, "index_lag_ms", thresholds["index_lag_ms"])
++    age_rows = live_events(known, "feature")
++    _, stale_events, stale_queries = gauge(age_rows, "feature_age_ms", thresholds["feature_age_ms"])
++    drift_queries = set()
++    drift_events = 0
++    for trace_id, event in live_events(known, "scoring"):
++        version = event.get("scoring_version") or "missing"
++        if version != expected_version:
++            drift_events += 1
++            drift_queries.add(trace_id)
++    causes = {
++        "index_lag": lag_queries,
++        "stale_feature": stale_queries,
++        "scoring_drift": drift_queries,
+     }
++    detail = {
++        "lag_events": lag_events,
++        "stale_events": stale_events,
++        "drift_events": drift_events,
++    }
++    return causes, detail
++
++
++def exemplars(cause_sets):
++    return {name: sorted(ids)[:3] for name, ids in cause_sets.items()}
+--- a/environment/app/rank_trace_pkg/context.py
++++ b/environment/app/rank_trace_pkg/context.py
+@@ -1,8 +1,11 @@
+ # SPDX-License-Identifier: MIT
+-# Correlation helpers. Baseline groups by the raw identifier text, which
+-# splits one query into several traces because each stage formats it
+-# differently. That is the first observability gap to close.
++# Correlation repair. Every stage formats the same query number its own
++# way, so the numeric core is the only stable join key across stages.
+ 
+ 
+ def canonical_id(raw):
+-    return str(raw).strip().lower()
++    text = str(raw).strip().lower()
++    digits = "".join(ch for ch in text if ch.isdigit())
++    if not digits:
++        return text
++    return "tr-" + digits.zfill(6)
+--- a/environment/app/rank_trace_pkg/freshness.py
++++ b/environment/app/rank_trace_pkg/freshness.py
+@@ -1,9 +1,19 @@
+ # SPDX-License-Identifier: MIT
+-# Freshness and lag gauges. Baseline treats the threshold itself as a
+-# violation and counts repeated events as distinct queries.
++# Freshness and lag gauges over non-dropped spans of known queries.
++# A value exactly at the limit is inside budget, not a violation.
+ 
+ 
+-def gauge(events, field, limit):
+-    values = [int(e.get(field, 0)) for e in events]
+-    bad = [e for e in events if int(e.get(field, 0)) >= limit]
+-    return values, bad
++def live_events(known, stage):
++    rows = []
++    for trace_id, events in known.items():
++        for event in events:
++            if event.get("stage") == stage and event.get("status", "ok") != "dropped":
++                rows.append((trace_id, event))
++    return rows
++
++
++def gauge(rows, field, limit):
++    values = [int(event.get(field, 0)) for _, event in rows]
++    bad_rows = [(tid, e) for tid, e in rows if int(e.get(field, 0)) > limit]
++    bad_queries = {tid for tid, _ in bad_rows}
++    return values, len(bad_rows), bad_queries
+--- a/environment/app/rank_trace_pkg/report.py
++++ b/environment/app/rank_trace_pkg/report.py
+@@ -1,8 +1,17 @@
+ # SPDX-License-Identifier: MIT
+-# Report assembly over the degraded helpers above.
+-from .attribution import attribute
+-from .freshness import gauge
+-from .spans import STAGES, group_traces, percentile
++# Report assembly. Sampling flags and wall clocks are ignored on purpose:
++# sampled-out slow spans still happened, and stage wall clocks disagree.
++from .attribution import attribute, exemplars
++from .freshness import gauge, live_events
++from .spans import STAGES, group_traces, is_complete, out_of_order, percentile, split_known
++
++
++def _version_counts(rows, field):
++    counts = {}
++    for _, event in rows:
++        version = event.get(field) or "missing"
++        counts[version] = counts.get(version, 0) + 1
++    return counts
+ 
+ 
+ def build_report(payload):
+@@ -12,75 +21,73 @@
+     min_candidates = int(thresholds.get("min_candidates", 0))
+     expected = payload.get("expected_scoring_version", "")
+     traces = group_traces(payload.get("events", []))
+-    known = {k: v for k, v in traces.items() if any(e.get("stage") == "gateway" for e in v)}
+-    orphan_spans = 0
+-    complete = 0
++    known, orphan_spans = split_known(traces)
++    causes, detail = attribute(
++        known,
++        {"index_lag_ms": lag_limit, "feature_age_ms": age_limit},
++        expected,
++    )
++    affected_any = set().union(*causes.values()) if causes else set()
++    shortfall = set()
++    for trace_id, event in live_events(known, "recall"):
++        if int(event.get("candidate_count", 0)) < min_candidates:
++            shortfall.add(trace_id)
++    complete_ids = {tid for tid, evs in known.items() if is_complete(evs)}
+     stage_counts = {s: 0 for s in STAGES}
+     durations = {s: [] for s in STAGES}
++    for events in known.values():
++        for event in events:
++            stage_counts[event["stage"]] += 1
++            if event.get("status", "ok") != "dropped":
++                durations[event["stage"]].append(int(event.get("duration_ms", 0)))
++    age_values, _, _ = gauge(live_events(known, "feature"), "feature_age_ms", age_limit)
++    lag_values, _, _ = gauge(live_events(known, "recall"), "index_lag_ms", lag_limit)
++    total = len(known)
+     slices = {}
+     for trace_id, events in known.items():
+-        present = {e.get("stage") for e in events}
+-        if len(present) == len(STAGES):
+-            complete += 1
+         gateway = [e for e in events if e.get("stage") == "gateway"][0]
+-        bucket = slices.setdefault(gateway.get("query_slice", "unknown"),
+-                                   {"queries": 0, "complete": 0, "affected_any": 0,
+-                                    "index_lag": 0, "stale_feature": 0,
+-                                    "scoring_drift": 0, "shortfall": 0})
++        name = gateway.get("query_slice") or "unknown"
++        bucket = slices.setdefault(name, {"queries": 0, "complete": 0, "affected_any": 0,
++                                          "index_lag": 0, "stale_feature": 0,
++                                          "scoring_drift": 0, "shortfall": 0})
+         bucket["queries"] += 1
+-        if len(present) == len(STAGES):
++        if trace_id in complete_ids:
+             bucket["complete"] += 1
+-        for event in events:
+-            stage_counts[event["stage"]] += 1
+-            durations[event["stage"]].append(int(event.get("duration_ms", 0)))
+-    feature_events = [e for v in known.values() for e in v if e.get("stage") == "feature"]
+-    recall_events = [e for v in known.values() for e in v if e.get("stage") == "recall"]
+-    scoring_events = [e for v in known.values() for e in v if e.get("stage") == "scoring"]
+-    ages, stale_bad = gauge(feature_events, "feature_age_ms", age_limit)
+-    lags, lag_bad = gauge(recall_events, "index_lag_ms", lag_limit)
+-    causes = attribute(known, {"index_lag_ms": lag_limit}, expected)
+-    affected_any = set()
+-    for ids in causes.values():
+-        affected_any |= ids
+-    total = len(known)
+-    shortfall = {tid for tid, evs in known.items() for e in evs
+-                 if e.get("stage") == "recall" and int(e.get("candidate_count", 0)) <= min_candidates}
+-    scoring_counts = {}
+-    for e in scoring_events:
+-        v = e.get("scoring_version") or "missing"
+-        scoring_counts[v] = scoring_counts.get(v, 0) + 1
+-    feature_counts = {}
+-    for e in feature_events:
+-        v = e.get("feature_version") or "missing"
+-        feature_counts[v] = feature_counts.get(v, 0) + 1
++        if trace_id in affected_any:
++            bucket["affected_any"] += 1
++        for cause in ("index_lag", "stale_feature", "scoring_drift"):
++            if trace_id in causes[cause]:
++                bucket[cause] += 1
++        if trace_id in shortfall:
++            bucket["shortfall"] += 1
+     return {
+         "total_queries": total,
+-        "complete_traces": complete,
+-        "incomplete_traces": total - complete,
++        "complete_traces": len(complete_ids),
++        "incomplete_traces": total - len(complete_ids),
+         "orphan_spans": orphan_spans,
+-        "out_of_order_traces": 0,
+-        "trace_completeness": round(complete / total, 6) if total else 0.0,
++        "out_of_order_traces": sum(1 for evs in known.values() if out_of_order(evs)),
++        "trace_completeness": round(len(complete_ids) / total, 6) if total else 0.0,
+         "stage_counts": stage_counts,
+         "stage_duration_p50_ms": {s: percentile(durations[s], 50) for s in STAGES},
+         "stage_duration_p95_ms": {s: percentile(durations[s], 95) for s in STAGES},
+-        "feature_age_p50_ms": percentile(ages, 50),
+-        "feature_age_p95_ms": percentile(ages, 95),
+-        "freshness_violations": len(stale_bad),
+-        "stale_queries": len(stale_bad),
+-        "index_lag_p50_ms": percentile(lags, 50),
+-        "index_lag_p95_ms": percentile(lags, 95),
+-        "lag_violations": len(lag_bad),
+-        "lag_queries": len(lag_bad),
+-        "scoring_version_counts": scoring_counts,
+-        "feature_version_counts": feature_counts,
+-        "drift_events": 0,
+-        "version_drift_queries": 0,
++        "feature_age_p50_ms": percentile(age_values, 50),
++        "feature_age_p95_ms": percentile(age_values, 95),
++        "freshness_violations": detail["stale_events"],
++        "stale_queries": len(causes["stale_feature"]),
++        "index_lag_p50_ms": percentile(lag_values, 50),
++        "index_lag_p95_ms": percentile(lag_values, 95),
++        "lag_violations": detail["lag_events"],
++        "lag_queries": len(causes["index_lag"]),
++        "scoring_version_counts": _version_counts(live_events(known, "scoring"), "scoring_version"),
++        "feature_version_counts": _version_counts(live_events(known, "feature"), "feature_version"),
++        "drift_events": detail["drift_events"],
++        "version_drift_queries": len(causes["scoring_drift"]),
+         "affected_by_cause": {k: len(v) for k, v in causes.items()},
+         "affected_any": len(affected_any),
+         "unaffected_queries": total - len(affected_any),
+-        "exemplars": {k: list(v)[:5] for k, v in causes.items()},
++        "exemplars": exemplars(causes),
+         "shortfall_queries": len(shortfall),
+         "shortfall_by_cause": {k: len(shortfall & v) for k, v in causes.items()},
+         "shortfall_unexplained": len(shortfall - affected_any),
+-        "slice_breakdown": slices,
++        "slice_breakdown": {k: slices[k] for k in sorted(slices)},
+     }
+--- a/environment/app/rank_trace_pkg/spans.py
++++ b/environment/app/rank_trace_pkg/spans.py
+@@ -1,5 +1,7 @@
+ # SPDX-License-Identifier: MIT
+-# Span grouping and duration summaries.
++# Span grouping, completeness and nearest-rank percentiles.
++import math
++
+ from .context import canonical_id
+ 
+ STAGES = ("gateway", "recall", "feature", "scoring", "assembly")
+@@ -8,17 +10,49 @@
+ def percentile(values, pct):
+     if not values:
+         return 0
+-    return int(round(sum(values) / len(values)))
++    ordered = sorted(values)
++    rank = math.ceil(pct / 100 * len(ordered))
++    index = max(0, min(rank - 1, len(ordered) - 1))
++    return int(ordered[index])
+ 
+ 
+ def group_traces(events):
+     traces = {}
+     for event in events:
+-        if not event.get("sampled", True):
+-            continue
+         stage = event.get("stage")
+         if stage not in STAGES:
+             continue
+         key = canonical_id(event.get("correlation", ""))
+         traces.setdefault(key, []).append(event)
+     return traces
++
++
++def split_known(traces):
++    known = {}
++    orphan_spans = 0
++    for trace_id, events in traces.items():
++        if any(e.get("stage") == "gateway" for e in events):
++            known[trace_id] = events
++        else:
++            orphan_spans += len(events)
++    return known, orphan_spans
++
++
++def present_stages(events):
++    return {e.get("stage") for e in events if e.get("status", "ok") != "dropped"}
++
++
++def is_complete(events):
++    return len(present_stages(events)) == len(STAGES)
++
++
++def out_of_order(events):
++    first_mono = {}
++    for stage in STAGES:
++        monos = [int(e.get("mono_ms", 0)) for e in events
++                 if e.get("stage") == stage and e.get("status", "ok") != "dropped"]
++        if not monos:
++            return False
++        first_mono[stage] = min(monos)
++    sequence = [first_mono[s] for s in STAGES]
++    return sequence != sorted(sequence)
