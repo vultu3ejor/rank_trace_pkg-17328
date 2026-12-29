@@ -1,7 +1,8 @@
 # Search ranking trace observability
 
 Scope boundary: one ranking pipeline, five stages, local files only.
-Zero runtime dependencies. Python standard library only. No live search
+Business and test code use only the Python 3.12 standard library, with
+zero third party PyPI dependencies and no pip install step. No live search
 cluster, no dashboard, no model retraining, no ranking weight changes.
 
 ## Situation
