@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Partial or cheating variants of the reference must be rejected by the
 # behavior tests. Each control sabotages one contract rule.
+import concurrent.futures
 import json
 import pathlib
 import shutil
@@ -29,43 +30,46 @@ CONTROLS = [
 ]
 
 
+def run_control(control):
+    name, description, edits = control
+    tmp, repo = fresh_copy()
+    try:
+        apply_patch(repo, "solution/reference.patch")
+        for rel, old, new in edits:
+            path = repo / rel
+            text = path.read_text(encoding="utf-8")
+            if old not in text:
+                raise SystemExit("control anchor missing: " + name)
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        proc = run_tests(repo, "tests.test_outputs")
+        output = normalize(proc.stdout + proc.stderr, repo)
+        rejected = proc.returncode != 0
+        entry = {"name": name, "description": description,
+                 "tests": test_count(output),
+                 "failures": failure_count(output),
+                 "exit_code": proc.returncode,
+                 "rejected": rejected}
+        line = "%s rejected=%s failures=%d exit=%d" % (
+            name, str(rejected).lower(), entry["failures"], proc.returncode)
+        return entry, line
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
-    results = []
-    lines = []
-    ok = True
-    for name, description, edits in CONTROLS:
-        tmp, repo = fresh_copy()
-        try:
-            apply_patch(repo, "solution/reference.patch")
-            for rel, old, new in edits:
-                path = repo / rel
-                text = path.read_text(encoding="utf-8")
-                if old not in text:
-                    raise SystemExit("control anchor missing: " + name)
-                path.write_text(text.replace(old, new, 1), encoding="utf-8")
-            proc = run_tests(repo, "tests.test_outputs")
-            output = normalize(proc.stdout + proc.stderr, repo)
-            rejected = proc.returncode != 0
-            if not rejected:
-                ok = False
-            entry = {"name": name, "description": description,
-                     "tests": test_count(output),
-                     "failures": failure_count(output),
-                     "exit_code": proc.returncode,
-                     "rejected": rejected}
-            results.append(entry)
-            lines.append("%s rejected=%s failures=%d exit=%d" % (
-                name, str(rejected).lower(), entry["failures"], proc.returncode))
-            print(lines[-1])
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        outcomes = list(pool.map(run_control, CONTROLS))
+    results = [entry for entry, _ in outcomes]
+    lines = [line for _, line in outcomes]
+    for line in lines:
+        print(line)
     (ROOT / "qa_artifacts" / "negative_controls.json").write_text(
         json.dumps({"controls": results,
                     "all_rejected": all(r["rejected"] for r in results)},
                    indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (ROOT / "qa_artifacts" / "negative_rejects.log").write_text(
         "\n".join(lines) + "\n", encoding="utf-8")
-    return 0 if ok else 1
+    return 0 if all(r["rejected"] for r in results) else 1
 
 
 if __name__ == "__main__":

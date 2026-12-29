@@ -3,214 +3,214 @@
   "killed": 30,
   "mutants": [
     {
-      "failures": 2,
+      "failures": 1,
       "file": "context.py",
       "killed": true,
       "name": "pad_width",
-      "tests": 45
+      "tests": 21
     },
     {
-      "failures": 34,
+      "failures": 1,
       "file": "context.py",
       "killed": true,
       "name": "raw_correlation",
-      "tests": 45
+      "tests": 1
     },
     {
-      "failures": 4,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "percentile_floor",
-      "tests": 45
+      "tests": 35
     },
     {
-      "failures": 5,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "percentile_index",
-      "tests": 45
+      "tests": 26
     },
     {
-      "failures": 3,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "percentile_empty",
-      "tests": 45
+      "tests": 10
     },
     {
-      "failures": 37,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "unknown_stage_kept",
-      "tests": 45
+      "tests": 1
     },
     {
-      "failures": 5,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "orphans_zero",
-      "tests": 45
+      "tests": 5
     },
     {
-      "failures": 7,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "complete_four_of_five",
-      "tests": 45
+      "tests": 5
     },
     {
-      "failures": 11,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "present_dropped_only",
-      "tests": 45
+      "tests": 5
     },
     {
-      "failures": 2,
+      "failures": 1,
       "file": "spans.py",
       "killed": true,
       "name": "order_inverted",
-      "tests": 45
+      "tests": 13
     },
     {
       "failures": 1,
       "file": "freshness.py",
       "killed": true,
       "name": "gauge_inclusive",
-      "tests": 45
+      "tests": 44
     },
     {
-      "failures": 25,
+      "failures": 1,
       "file": "freshness.py",
       "killed": true,
       "name": "live_dropped_only",
-      "tests": 45
+      "tests": 1
     },
     {
-      "failures": 9,
+      "failures": 1,
       "file": "freshness.py",
       "killed": true,
       "name": "gauge_all_queries",
-      "tests": 45
+      "tests": 1
     },
     {
-      "failures": 10,
+      "failures": 1,
       "file": "attribution.py",
       "killed": true,
       "name": "drift_inverted",
-      "tests": 45
+      "tests": 1
     },
     {
       "failures": 1,
       "file": "attribution.py",
       "killed": true,
       "name": "exemplar_cap_one",
-      "tests": 45
+      "tests": 2
     },
     {
       "failures": 1,
       "file": "attribution.py",
       "killed": true,
       "name": "exemplar_reverse",
-      "tests": 45
+      "tests": 2
     },
     {
-      "failures": 5,
+      "failures": 1,
       "file": "attribution.py",
       "killed": true,
       "name": "stale_swapped",
-      "tests": 45
+      "tests": 1
     },
     {
-      "failures": 6,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "union_to_intersection",
-      "tests": 45
+      "tests": 1
     },
     {
-      "failures": 2,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "shortfall_inclusive",
-      "tests": 45
+      "tests": 27
     },
     {
       "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "completeness_round2",
-      "tests": 45
+      "tests": 9
     },
     {
-      "failures": 4,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "unaffected_total",
-      "tests": 45
+      "tests": 1
     },
     {
       "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "unexplained_all",
-      "tests": 45
+      "tests": 6
     },
     {
-      "failures": 7,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "stage_count_zero",
-      "tests": 45
+      "tests": 10
     },
     {
-      "failures": 3,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "duration_dropped_only",
-      "tests": 45
+      "tests": 10
     },
     {
       "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "slice_affected_zero",
-      "tests": 45
+      "tests": 7
     },
     {
-      "failures": 5,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "orphan_report_zero",
-      "tests": 45
+      "tests": 5
     },
     {
-      "failures": 10,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "total_plus_one",
-      "tests": 45
+      "tests": 5
     },
     {
-      "failures": 2,
+      "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "missing_version_label",
-      "tests": 45
+      "tests": 30
     },
     {
       "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "drift_events_zero",
-      "tests": 45
+      "tests": 39
     },
     {
       "failures": 1,
       "file": "report.py",
       "killed": true,
       "name": "incomplete_swapped",
-      "tests": 45
+      "tests": 10
     }
   ],
   "survived": 0,

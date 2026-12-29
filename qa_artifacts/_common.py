@@ -27,8 +27,10 @@ def apply_patch(repo, patch_rel):
     return proc
 
 
-def run_tests(repo, module=None):
+def run_tests(repo, module=None, failfast=False):
     cmd = [sys.executable, "-m", "unittest"]
+    if failfast:
+        cmd.append("-f")
     if module:
         cmd.append(module)
     else:
@@ -54,5 +56,5 @@ def failure_count(output):
 
 
 def test_count(output):
-    match = re.search(r"Ran (\d+) tests", output)
+    match = re.search(r"Ran (\d+) tests?", output)
     return int(match.group(1)) if match else 0

@@ -1,7 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Semantic mutants against the reference implementation. Each mutant is
-# applied to a fresh reference copy, the behavior suite runs, and the
-# original file is restored before the next mutant.
+# applied to its own fresh reference copy and checked with the behavior
+# suite in failfast mode, four at a time. Results are collected and
+# written back in the fixed MUTANTS order, so the report and the printed
+# lines stay byte identical across runs. A killed mutant stops at its
+# first failing test, so failures reads 1 and tests reads how far the
+# suite got before that failure.
+import concurrent.futures
 import json
 import pathlib
 import shutil
@@ -73,33 +78,32 @@ MUTANTS = [
 ]
 
 
-def main():
+def check_mutant(mutant):
+    name, fname, old, new = mutant
     tmp, repo = fresh_copy()
-    results = []
     try:
         apply_patch(repo, "solution/reference.patch")
-        originals = {}
-        for _, fname, _, _ in MUTANTS:
-            path = repo / PKG / fname
-            if fname not in originals:
-                originals[fname] = path.read_text(encoding="utf-8")
-        for name, fname, old, new in MUTANTS:
-            path = repo / PKG / fname
-            text = originals[fname]
-            if old not in text:
-                raise SystemExit("mutant anchor missing: " + name)
-            path.write_text(text.replace(old, new, 1), encoding="utf-8")
-            proc = run_tests(repo, "tests.test_outputs")
-            output = proc.stdout + proc.stderr
-            killed = proc.returncode != 0
-            results.append({"name": name, "file": fname, "killed": killed,
-                            "failures": failure_count(output),
-                            "tests": test_count(output)})
-            print("%s killed=%s failures=%d" % (name, str(killed).lower(),
-                                                results[-1]["failures"]))
-            path.write_text(text, encoding="utf-8")
+        path = repo / PKG / fname
+        text = path.read_text(encoding="utf-8")
+        if old not in text:
+            raise SystemExit("mutant anchor missing: " + name)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        proc = run_tests(repo, "tests.test_outputs", failfast=True)
+        output = proc.stdout + proc.stderr
+        return {"name": name, "file": fname, "killed": proc.returncode != 0,
+                "failures": failure_count(output),
+                "tests": test_count(output)}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(check_mutant, MUTANTS))
+    for result in results:
+        print("%s killed=%s failures=%d" % (result["name"],
+                                            str(result["killed"]).lower(),
+                                            result["failures"]))
     killed = sum(1 for r in results if r["killed"])
     report = {"mutants": results, "total": len(results), "killed": killed,
               "survived": len(results) - killed,

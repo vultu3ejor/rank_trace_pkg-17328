@@ -5,6 +5,7 @@
     "_common",
     "argparse",
     "ast",
+    "concurrent",
     "json",
     "os",
     "pathlib",
