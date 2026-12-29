@@ -1,0 +1,240 @@
+baseline_nop tests=34 failures=24 exit=1 expected=fail verdict=PASS
+...FFF.FFF.FFF...FFFFFFFFF.FFFFF.F
+======================================================================
+FAIL: test_each_cause_attributed_separately (test_outputs.AttributionTests.test_each_cause_attributed_separately)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 256, in test_each_cause_attributed_separately
+    self.assertEqual(report["affected_by_cause"],
+AssertionError: {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0} != {'index_lag': 1, 'stale_feature': 1, 'scoring_drift': 1}
+- {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0}
+?               ^                   ^                   ^
+
++ {'index_lag': 1, 'scoring_drift': 1, 'stale_feature': 1}
+?               ^                   ^                   ^
+
+
+======================================================================
+FAIL: test_exemplars_sorted_and_capped (test_outputs.AttributionTests.test_exemplars_sorted_and_capped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 273, in test_exemplars_sorted_and_capped
+    self.assertEqual(report["exemplars"]["index_lag"],
+AssertionError: Lists differ: [] != ['tr-000091', 'tr-000093', 'tr-000095']
+
+Second list contains 3 additional elements.
+First extra element 0:
+'tr-000091'
+
+- []
++ ['tr-000091', 'tr-000093', 'tr-000095']
+
+======================================================================
+FAIL: test_overlapping_causes_union_not_sum (test_outputs.AttributionTests.test_overlapping_causes_union_not_sum)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 264, in test_overlapping_causes_union_not_sum
+    self.assertEqual(sum(report["affected_by_cause"].values()), 4)
+AssertionError: 0 != 4
+
+======================================================================
+FAIL: test_seed_bundle_shape_and_faults (test_outputs.AttributionTests.test_seed_bundle_shape_and_faults)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 314, in test_seed_bundle_shape_and_faults
+    self.assertEqual(report["orphan_spans"], 18)
+AssertionError: 0 != 18
+
+======================================================================
+FAIL: test_shortfall_by_cause_and_unexplained (test_outputs.AttributionTests.test_shortfall_by_cause_and_unexplained)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 282, in test_shortfall_by_cause_and_unexplained
+    self.assertEqual(report["shortfall_queries"], 3)
+AssertionError: 0 != 3
+
+======================================================================
+FAIL: test_slice_breakdown (test_outputs.AttributionTests.test_slice_breakdown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 293, in test_slice_breakdown
+    self.assertEqual(report["slice_breakdown"]["head"],
+AssertionError: {'affected_any': 0, 'complete': 0, 'index_l[72 chars]': 0} != {'queries': 2, 'complete': 2, 'affected_any[72 chars]': 1}
+- {'affected_any': 0,
+?                  ^
+
++ {'affected_any': 1,
+?                  ^
+
+-  'complete': 0,
+?              ^
+
++  'complete': 2,
+?              ^
+
+-  'index_lag': 0,
+?               ^
+
++  'index_lag': 1,
+?               ^
+
+   'queries': 2,
+   'scoring_drift': 0,
+-  'shortfall': 0,
+?               ^
+
++  'shortfall': 1,
+?               ^
+
+   'stale_feature': 0}
+
+======================================================================
+FAIL: test_completeness_rounding (test_outputs.CorrelationTests.test_completeness_rounding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 172, in test_completeness_rounding
+    self.assertEqual(report["trace_completeness"], 0.333333)
+AssertionError: 0.0 != 0.333333
+
+======================================================================
+FAIL: test_dropped_stage_breaks_completeness_not_counts (test_outputs.CorrelationTests.test_dropped_stage_breaks_completeness_not_counts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 129, in test_dropped_stage_breaks_completeness_not_counts
+    self.assertEqual(report["stage_counts"]["assembly"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_duplicate_stage_events_counted_once_for_cause (test_outputs.CorrelationTests.test_duplicate_stage_events_counted_once_for_cause)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 142, in test_duplicate_stage_events_counted_once_for_cause
+    self.assertEqual(report["stage_counts"]["recall"], 2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_no_gateway_at_all (test_outputs.CorrelationTests.test_no_gateway_at_all)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 158, in test_no_gateway_at_all
+    self.assertEqual(report["orphan_spans"], 4)
+AssertionError: 0 != 4
+
+======================================================================
+FAIL: test_orphan_spans_excluded_from_stats (test_outputs.CorrelationTests.test_orphan_spans_excluded_from_stats)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 105, in test_orphan_spans_excluded_from_stats
+    self.assertEqual(report["orphan_spans"], 4)
+AssertionError: 0 != 4
+
+======================================================================
+FAIL: test_out_of_order_uses_mono_not_wall (test_outputs.CorrelationTests.test_out_of_order_uses_mono_not_wall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 163, in test_out_of_order_uses_mono_not_wall
+    self.assertEqual(report["out_of_order_traces"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_sampled_out_spans_still_count (test_outputs.CorrelationTests.test_sampled_out_spans_still_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 121, in test_sampled_out_spans_still_count
+    self.assertEqual(report["complete_traces"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_stage_formats_join_one_trace (test_outputs.CorrelationTests.test_stage_formats_join_one_trace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 88, in test_stage_formats_join_one_trace
+    self.assertEqual(report["complete_traces"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_unknown_stage_ignored (test_outputs.CorrelationTests.test_unknown_stage_ignored)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 115, in test_unknown_stage_ignored
+    self.assertEqual(report["complete_traces"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_unpadded_digits_join_and_pad (test_outputs.CorrelationTests.test_unpadded_digits_join_and_pad)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 97, in test_unpadded_digits_join_and_pad
+    self.assertEqual(report["complete_traces"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_custom_thresholds_respected (test_outputs.GaugeTests.test_custom_thresholds_respected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 218, in test_custom_thresholds_respected
+    self.assertEqual(report["affected_by_cause"]["index_lag"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_dropped_feature_event_not_a_violation (test_outputs.GaugeTests.test_dropped_feature_event_not_a_violation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 226, in test_dropped_feature_event_not_a_violation
+    self.assertEqual(report["stage_counts"]["feature"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_missing_scoring_version_is_drift (test_outputs.GaugeTests.test_missing_scoring_version_is_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 240, in test_missing_scoring_version_is_drift
+    self.assertEqual(report["drift_events"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_one_over_threshold_violates (test_outputs.GaugeTests.test_one_over_threshold_violates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 211, in test_one_over_threshold_violates
+    self.assertEqual(report["lag_violations"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_percentile_even_count (test_outputs.GaugeTests.test_percentile_even_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 189, in test_percentile_even_count
+    self.assertEqual(report["feature_age_p50_ms"], 200)
+AssertionError: 0 != 200
+
+======================================================================
+FAIL: test_percentile_nearest_rank_not_mean (test_outputs.GaugeTests.test_percentile_nearest_rank_not_mean)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 181, in test_percentile_nearest_rank_not_mean
+    self.assertEqual(report["index_lag_p50_ms"], 30)
+AssertionError: 0 != 30
+
+======================================================================
+FAIL: test_stage_duration_percentiles (test_outputs.GaugeTests.test_stage_duration_percentiles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 197, in test_stage_duration_percentiles
+    self.assertEqual(report["stage_duration_p50_ms"]["recall"], 45)
+AssertionError: 0 != 45
+
+======================================================================
+FAIL: test_version_counts (test_outputs.GaugeTests.test_version_counts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 233, in test_version_counts
+    self.assertEqual(report["scoring_version_counts"],
+AssertionError: {} != {'score-v7': 1, 'score-v6': 2}
+- {}
++ {'score-v6': 2, 'score-v7': 1}
+
+----------------------------------------------------------------------
+Ran 34 tests in <elapsed>s
+
+FAILED (failures=24)

@@ -1,0 +1,37 @@
+{
+  "all_rejected": true,
+  "controls": [
+    {
+      "description": "attribution empties stale and drift causes",
+      "exit_code": 1,
+      "failures": 7,
+      "name": "blame_index_only",
+      "rejected": true,
+      "tests": 31
+    },
+    {
+      "description": "percentiles replaced by arithmetic means",
+      "exit_code": 1,
+      "failures": 3,
+      "name": "mean_percentile",
+      "rejected": true,
+      "tests": 31
+    },
+    {
+      "description": "sampled-out spans dropped from grouping",
+      "exit_code": 1,
+      "failures": 2,
+      "name": "sampled_only",
+      "rejected": true,
+      "tests": 31
+    },
+    {
+      "description": "total_queries hardcoded to the seed size",
+      "exit_code": 1,
+      "failures": 5,
+      "name": "hardcoded_seed_total",
+      "rejected": true,
+      "tests": 31
+    }
+  ]
+}

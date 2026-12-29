@@ -1,0 +1,7 @@
+{
+  "milestone_id": "M4",
+  "name": "evidence",
+  "gate": "seed report identical across two runs and checksum manifest verifies",
+  "replay_command": "python3 qa_artifacts/run_milestones.py",
+  "expected_exit_code": 0
+}

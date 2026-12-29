@@ -1,0 +1,7 @@
+{
+  "milestone_id": "M3",
+  "name": "attribution",
+  "gate": "affected_by_cause exact per cause and affected_any is the union",
+  "replay_command": "python3 qa_artifacts/run_milestones.py",
+  "expected_exit_code": 0
+}

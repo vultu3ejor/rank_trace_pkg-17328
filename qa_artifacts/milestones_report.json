@@ -1,0 +1,33 @@
+{
+  "all_passed": true,
+  "detail": {
+    "M1": {
+      "complete_traces": 3,
+      "orphan_spans": 0
+    },
+    "M2": {
+      "index_lag_p50_ms": 30,
+      "index_lag_p95_ms": 1000
+    },
+    "M3": {
+      "affected_any": 2,
+      "affected_by_cause": {
+        "index_lag": 2,
+        "scoring_drift": 1,
+        "stale_feature": 1
+      }
+    },
+    "M4": {
+      "checkpoints_present": true,
+      "dag_acyclic": true,
+      "seed_affected_any": 273,
+      "seed_total_queries": 620
+    }
+  },
+  "gates": {
+    "M1": true,
+    "M2": true,
+    "M3": true,
+    "M4": true
+  }
+}

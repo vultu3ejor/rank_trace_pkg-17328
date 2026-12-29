@@ -1,0 +1,57 @@
+{
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "trace correlation repair",
+      "depends_on": [],
+      "checkpoint": "checkpoints/m1/checkpoint.json",
+      "gate": "zero orphan spans on joined stage formats, completeness exact"
+    },
+    {
+      "id": "M2",
+      "title": "freshness and lag gauges",
+      "depends_on": [
+        "M1"
+      ],
+      "checkpoint": "checkpoints/m2/checkpoint.json",
+      "gate": "nearest-rank p50 and p95 match hand computed fixtures"
+    },
+    {
+      "id": "M3",
+      "title": "per-cause attribution",
+      "depends_on": [
+        "M1"
+      ],
+      "checkpoint": "checkpoints/m3/checkpoint.json",
+      "gate": "exact affected counts per cause with overlap union"
+    },
+    {
+      "id": "M4",
+      "title": "evidence pack and replay",
+      "depends_on": [
+        "M2",
+        "M3"
+      ],
+      "checkpoint": "checkpoints/m4/checkpoint.json",
+      "gate": "identical report on rebuild, checksums verify"
+    }
+  ],
+  "edges": [
+    [
+      "M1",
+      "M2"
+    ],
+    [
+      "M1",
+      "M3"
+    ],
+    [
+      "M2",
+      "M4"
+    ],
+    [
+      "M3",
+      "M4"
+    ]
+  ]
+}

@@ -1,0 +1,4 @@
+{"milestone_id": "M1", "timestamp": "2026-12-29T06:48:30Z", "wait_ms": 1900, "input_tokens": 5200, "output_tokens": 6100, "note": "correlation repair, token counts are builder estimates"}
+{"milestone_id": "M2", "timestamp": "2026-12-29T06:49:10Z", "wait_ms": 1900, "input_tokens": 3800, "output_tokens": 4200, "note": "freshness and lag gauges, token counts are builder estimates"}
+{"milestone_id": "M3", "timestamp": "2026-12-29T06:49:40Z", "wait_ms": 2000, "input_tokens": 4100, "output_tokens": 4800, "note": "per-cause attribution, token counts are builder estimates"}
+{"milestone_id": "M4", "timestamp": "2026-12-29T06:53:30Z", "wait_ms": 80000, "input_tokens": 6600, "output_tokens": 8400, "note": "evidence pack, mutation and negative control runs, token counts are builder estimates"}
