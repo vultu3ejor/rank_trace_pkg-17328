@@ -5,6 +5,7 @@
       "title": "trace correlation repair",
       "depends_on": [],
       "checkpoint": "checkpoints/m1/checkpoint.json",
+      "checkpoint_dir": "checkpoints/m1",
       "gate": "zero orphan spans on joined stage formats, completeness exact"
     },
     {
@@ -14,6 +15,7 @@
         "M1"
       ],
       "checkpoint": "checkpoints/m2/checkpoint.json",
+      "checkpoint_dir": "checkpoints/m2",
       "gate": "nearest-rank p50 and p95 match hand computed fixtures"
     },
     {
@@ -23,6 +25,7 @@
         "M1"
       ],
       "checkpoint": "checkpoints/m3/checkpoint.json",
+      "checkpoint_dir": "checkpoints/m3",
       "gate": "exact affected counts per cause with overlap union"
     },
     {
@@ -33,6 +36,7 @@
         "M3"
       ],
       "checkpoint": "checkpoints/m4/checkpoint.json",
+      "checkpoint_dir": "checkpoints/m4",
       "gate": "identical report on rebuild, checksums verify"
     }
   ],

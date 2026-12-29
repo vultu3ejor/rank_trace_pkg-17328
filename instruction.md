@@ -82,6 +82,24 @@ affected_by_cause, affected_any, unaffected_queries, exemplars,
 shortfall_queries, shortfall_by_cause, shortfall_unexplained and
 slice_breakdown. Cause keys are index_lag, stale_feature, scoring_drift.
 
+
+## Worked example
+
+Three known queries plus one orphan recall span. Query 1 is clean
+(lag 100, feature age 1000, 50 candidates, scoring score-v7). Query 2
+has lag 50000, feature age 2000000 and 5 candidates. Query 3 runs
+scoring score-v6. The orphan span carries correlation req_000009 with
+lag 99000 and no gateway. With thresholds feature_age_ms 900000,
+index_lag_ms 10000, min_candidates 25 and expected version score-v7,
+the report must read: total_queries 3, complete_traces 3,
+orphan_spans 1, trace_completeness 1.0, affected_by_cause index_lag 1,
+stale_feature 1, scoring_drift 1, affected_any 2, unaffected_queries 1,
+shortfall_queries 1, shortfall_by_cause index_lag 1, stale_feature 1,
+scoring_drift 0, shortfall_unexplained 0, index_lag_p50_ms 100,
+index_lag_p95_ms 50000, feature_age_p95_ms 2000000, and exemplars
+index_lag [tr-000002], stale_feature [tr-000002], scoring_drift
+[tr-000003]. The orphan lag value appears nowhere in the gauges.
+
 ## Non-goals
 
 No network calls, no reading test or solution files at runtime, no

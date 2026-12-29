@@ -1,4 +1,4 @@
-blame_index_only rejected=true failures=7 exit=1
-mean_percentile rejected=true failures=3 exit=1
+blame_index_only rejected=true failures=10 exit=1
+mean_percentile rejected=true failures=5 exit=1
 sampled_only rejected=true failures=2 exit=1
-hardcoded_seed_total rejected=true failures=5 exit=1
+hardcoded_seed_total rejected=true failures=9 exit=1

@@ -1,5 +1,5 @@
-baseline_nop tests=34 failures=24 exit=1 expected=fail verdict=PASS
-...FFF.FFF.FFF...FFFFFFFFF.FFFFF.F
+baseline_nop tests=48 failures=34 exit=1 expected=fail verdict=PASS
+...FFF.FFF.FFF...FFFFFFF..FFFFFFFF.F.FFF.FFFFF.F
 ======================================================================
 FAIL: test_each_cause_attributed_separately (test_outputs.AttributionTests.test_each_cause_attributed_separately)
 ----------------------------------------------------------------------
@@ -169,6 +169,106 @@ Traceback (most recent call last):
 AssertionError: 0 != 1
 
 ======================================================================
+FAIL: test_dropped_orphan_span_still_counts (test_outputs.EdgeSemanticsTests.test_dropped_orphan_span_still_counts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 362, in test_dropped_orphan_span_still_counts
+    self.assertEqual(report["orphan_spans"], 4)
+AssertionError: 0 != 4
+
+======================================================================
+FAIL: test_duplicate_stage_does_not_fill_missing_stage (test_outputs.EdgeSemanticsTests.test_duplicate_stage_does_not_fill_missing_stage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 437, in test_duplicate_stage_does_not_fill_missing_stage
+    self.assertEqual(report["stage_counts"]["recall"], 2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_duration_percentile_rank_boundaries (test_outputs.EdgeSemanticsTests.test_duration_percentile_rank_boundaries)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 450, in test_duration_percentile_rank_boundaries
+    self.assertEqual(report["stage_duration_p50_ms"]["recall"], 10)
+AssertionError: 0 != 10
+
+======================================================================
+FAIL: test_empty_thresholds_default_to_zero (test_outputs.EdgeSemanticsTests.test_empty_thresholds_default_to_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 393, in test_empty_thresholds_default_to_zero
+    self.assertEqual(report["affected_by_cause"]["index_lag"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_large_bundle_overlap_arithmetic (test_outputs.EdgeSemanticsTests.test_large_bundle_overlap_arithmetic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 427, in test_large_bundle_overlap_arithmetic
+    self.assertEqual(report["affected_by_cause"],
+AssertionError: {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0} != {'index_lag': 50, 'stale_feature': 40, 'scoring_drift': 20}
+- {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0}
++ {'index_lag': 50, 'scoring_drift': 20, 'stale_feature': 40}
+?               +                    +                    +
+
+
+======================================================================
+FAIL: test_long_digit_core_not_truncated (test_outputs.EdgeSemanticsTests.test_long_digit_core_not_truncated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 342, in test_long_digit_core_not_truncated
+    self.assertEqual(report["exemplars"]["index_lag"], ["tr-1234567"])
+AssertionError: Lists differ: [] != ['tr-1234567']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'tr-1234567'
+
+- []
++ ['tr-1234567']
+
+======================================================================
+FAIL: test_missing_feature_version_labelled (test_outputs.EdgeSemanticsTests.test_missing_feature_version_labelled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 381, in test_missing_feature_version_labelled
+    self.assertEqual(report["feature_version_counts"], {"missing": 1})
+AssertionError: {} != {'missing': 1}
+- {}
++ {'missing': 1}
+
+======================================================================
+FAIL: test_missing_numeric_fields_count_as_zero (test_outputs.EdgeSemanticsTests.test_missing_numeric_fields_count_as_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 373, in test_missing_numeric_fields_count_as_zero
+    self.assertEqual(report["shortfall_queries"], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_multiple_digit_groups_concatenate (test_outputs.EdgeSemanticsTests.test_multiple_digit_groups_concatenate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 350, in test_multiple_digit_groups_concatenate
+    self.assertEqual(report["exemplars"]["index_lag"], ["tr-001234"])
+AssertionError: Lists differ: ['stage12x34'] != ['tr-001234']
+
+First differing element 0:
+'stage12x34'
+'tr-001234'
+
+- ['stage12x34']
++ ['tr-001234']
+
+======================================================================
+FAIL: test_worked_example_from_instruction (test_outputs.EdgeSemanticsTests.test_worked_example_from_instruction)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_outputs.py", line 406, in test_worked_example_from_instruction
+    self.assertEqual(report["complete_traces"], 3)
+AssertionError: 0 != 3
+
+======================================================================
 FAIL: test_custom_thresholds_respected (test_outputs.GaugeTests.test_custom_thresholds_respected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
@@ -235,6 +335,6 @@ AssertionError: {} != {'score-v7': 1, 'score-v6': 2}
 + {'score-v6': 2, 'score-v7': 1}
 
 ----------------------------------------------------------------------
-Ran 34 tests in <elapsed>s
+Ran 48 tests in <elapsed>s
 
-FAILED (failures=24)
+FAILED (failures=34)

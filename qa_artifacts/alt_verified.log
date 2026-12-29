@@ -1,6 +1,6 @@
-alt_verified tests=34 failures=0 exit=0 expected=pass verdict=PASS
-..................................
+alt_verified tests=48 failures=0 exit=0 expected=pass verdict=PASS
+................................................
 ----------------------------------------------------------------------
-Ran 34 tests in <elapsed>s
+Ran 48 tests in <elapsed>s
 
 OK

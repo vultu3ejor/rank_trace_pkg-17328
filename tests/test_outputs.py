@@ -327,5 +327,129 @@ class AttributionTests(ReportCase):
         self.assertEqual(first, second)
 
 
+
+class EdgeSemanticsTests(ReportCase):
+    def test_no_digit_correlation_joins_on_text(self):
+        events = query(1, lag=50000)
+        for row in events:
+            row["correlation"] = "AlphaQuery"
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["complete_traces"], 1)
+        self.assertEqual(report["exemplars"]["index_lag"], ["alphaquery"])
+
+    def test_long_digit_core_not_truncated(self):
+        report = self.run_report(bundle(query(1234567, lag=50000)))
+        self.assertEqual(report["exemplars"]["index_lag"], ["tr-1234567"])
+
+    def test_multiple_digit_groups_concatenate(self):
+        events = query(1, lag=50000)
+        for row in events:
+            row["correlation"] = "stage12x34"
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["complete_traces"], 1)
+        self.assertEqual(report["exemplars"]["index_lag"], ["tr-001234"])
+
+    def test_dropped_gateway_known_but_incomplete(self):
+        report = self.run_report(bundle(query(200, dropped=("gateway",))))
+        self.assertEqual(report["total_queries"], 1)
+        self.assertEqual(report["complete_traces"], 0)
+        self.assertEqual(report["orphan_spans"], 0)
+
+    def test_dropped_orphan_span_still_counts(self):
+        events = query(201) + query(202, missing=("gateway",),
+                                    dropped=("recall", "feature"))
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["orphan_spans"], 4)
+        self.assertEqual(report["total_queries"], 1)
+
+    def test_missing_numeric_fields_count_as_zero(self):
+        events = query(203)
+        for row in events:
+            for key in ("index_lag_ms", "feature_age_ms", "candidate_count"):
+                row.pop(key, None)
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["lag_violations"], 0)
+        self.assertEqual(report["freshness_violations"], 0)
+        self.assertEqual(report["shortfall_queries"], 1)
+        self.assertEqual(report["index_lag_p50_ms"], 0)
+
+    def test_missing_feature_version_labelled(self):
+        events = query(204)
+        for row in events:
+            row.pop("feature_version", None)
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["feature_version_counts"], {"missing": 1})
+
+    def test_missing_slice_bucketed_unknown(self):
+        events = query(205)
+        events[0].pop("query_slice", None)
+        report = self.run_report(bundle(events))
+        self.assertEqual(list(report["slice_breakdown"].keys()), ["unknown"])
+
+    def test_empty_thresholds_default_to_zero(self):
+        payload = bundle(query(206, lag=5, age=5, candidates=0))
+        payload["thresholds"] = {}
+        report = self.run_report(payload)
+        self.assertEqual(report["affected_by_cause"]["index_lag"], 1)
+        self.assertEqual(report["affected_by_cause"]["stale_feature"], 1)
+        self.assertEqual(report["shortfall_queries"], 0)
+
+    def test_worked_example_from_instruction(self):
+        orphan = {"stage": "recall", "correlation": "req_000009",
+                  "mono_ms": 9000, "duration_ms": 40, "query_slice": "head",
+                  "sampled": True, "status": "ok", "candidate_count": 3,
+                  "index_lag_ms": 99000}
+        events = (query(1) + query(2, lag=50000, age=2000000, candidates=5)
+                  + query(3, version="score-v6") + [orphan])
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["total_queries"], 3)
+        self.assertEqual(report["complete_traces"], 3)
+        self.assertEqual(report["orphan_spans"], 1)
+        self.assertEqual(report["affected_by_cause"],
+                         {"index_lag": 1, "stale_feature": 1, "scoring_drift": 1})
+        self.assertEqual(report["affected_any"], 2)
+        self.assertEqual(report["unaffected_queries"], 1)
+        self.assertEqual(report["shortfall_by_cause"],
+                         {"index_lag": 1, "stale_feature": 1, "scoring_drift": 0})
+        self.assertEqual(report["index_lag_p50_ms"], 100)
+        self.assertEqual(report["index_lag_p95_ms"], 50000)
+        self.assertEqual(report["feature_age_p95_ms"], 2000000)
+        self.assertEqual(report["exemplars"]["scoring_drift"], ["tr-000003"])
+
+    def test_large_bundle_overlap_arithmetic(self):
+        events = []
+        for n in range(300, 500):
+            events += query(n, lag=50000 if n % 4 == 0 else 100,
+                            age=2000000 if n % 5 == 0 else 1000,
+                            version="score-v6" if n % 10 == 0 else "score-v7")
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["total_queries"], 200)
+        self.assertEqual(report["affected_by_cause"],
+                         {"index_lag": 50, "stale_feature": 40, "scoring_drift": 20})
+        self.assertEqual(report["affected_any"], 80)
+        self.assertEqual(report["unaffected_queries"], 120)
+
+    def test_duplicate_stage_does_not_fill_missing_stage(self):
+        events = query(210, missing=("assembly",))
+        events.append(dict(events[1]))
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["complete_traces"], 0)
+        self.assertEqual(report["stage_counts"]["recall"], 2)
+        self.assertEqual(report["stage_counts"]["assembly"], 0)
+
+    def test_clean_causes_have_empty_exemplars(self):
+        report = self.run_report(bundle(query(211)))
+        self.assertEqual(report["exemplars"],
+                         {"index_lag": [], "stale_feature": [], "scoring_drift": []})
+
+    def test_duration_percentile_rank_boundaries(self):
+        events = []
+        for n in range(220, 240):
+            events += query(n, durations={"recall": n - 219})
+        report = self.run_report(bundle(events))
+        self.assertEqual(report["stage_duration_p50_ms"]["recall"], 10)
+        self.assertEqual(report["stage_duration_p95_ms"]["recall"], 19)
+
+
 if __name__ == "__main__":
     unittest.main()
