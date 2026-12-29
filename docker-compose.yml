@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    networks:
+      - internal
+    mem_limit: 1g
+    cpus: 2.0
+    read_only: true
+    tmpfs:
+      - /tmp
+  solve:
+    build: .
+    profiles: ["solve"]
+    volumes:
+      - ./environment/app:/app
+      - ./solution:/solution:ro
+    networks:
+      - internal
+    mem_limit: 1g
+    cpus: 2.0
+    command: ["sh", "/solution/solve.sh"]
+networks:
+  internal:
+    internal: true

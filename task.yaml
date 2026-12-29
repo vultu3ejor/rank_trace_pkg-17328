@@ -1,0 +1,28 @@
+name: rank-trace-observability-17328
+category: B4
+domain: search-and-recommendation
+task_type: observability-fault-attribution
+difficulty: hard
+version: 1.0.0
+seed: 17328
+description: Rebuild trace correlation, freshness and lag gauges, and per-cause fault attribution for one search ranking pipeline.
+timeouts:
+  agent_seconds: 14400
+  verifier_seconds: 900
+resources:
+  cpus: 2
+  memory_mb: 4096
+  disk_mb: 2048
+environment:
+  dockerfile: Dockerfile
+  compose: docker-compose.yml
+  network: offline
+verifier:
+  command: bash qa_artifacts/verify_all.sh
+  tests: tests/test_outputs.py
+  anti_cheat_tests: tests/test_anti_cheat.py
+solution:
+  solve_script: solution/solve.sh
+  reference_patch: solution/reference.patch
+  alt_impl_patch: solution/alt_impl.patch
+license: MIT
