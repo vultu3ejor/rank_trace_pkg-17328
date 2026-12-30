@@ -1,0 +1,7 @@
+{
+  "milestone_id": "m1",
+  "title": "Starting baseline",
+  "checkpoint": "checkpoints/m1",
+  "cumulative_patch": null,
+  "verify": "checkpoints/m1/verify.sh"
+}

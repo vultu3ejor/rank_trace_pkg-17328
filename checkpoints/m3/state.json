@@ -1,0 +1,7 @@
+{
+  "milestone_id": "m3",
+  "title": "Gauges and attribution",
+  "checkpoint": "checkpoints/m3",
+  "cumulative_patch": "checkpoints/m3/cumulative.patch",
+  "verify": "checkpoints/m3/verify.sh"
+}

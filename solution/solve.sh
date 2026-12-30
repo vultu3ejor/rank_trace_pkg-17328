@@ -1,15 +1,21 @@
 #!/bin/sh
-# Apply the reference fix in either the repository layout or the container
-# layout where the application is mounted at /app and this script at
-# /solution. Standard library only, no git or patch binary required.
+# Apply one solution patch to a checkout of the starting baseline.
+# Usage: sh solution/solve.sh [target_dir]
+# Set ALT=1 to apply the alternative implementation patch.
 set -eu
-SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
-if [ -d "$SCRIPT_DIR/../environment/app" ]; then
-  python3 "$SCRIPT_DIR/apply_patch.py" --root "$SCRIPT_DIR/.." "$SCRIPT_DIR/reference.patch"
-elif [ -d /app/rank_trace_pkg ]; then
-  python3 "$SCRIPT_DIR/apply_patch.py" --root /app --strip-prefix environment/app/ "$SCRIPT_DIR/reference.patch"
+script_dir=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+target_dir=${1:-$(dirname "$script_dir")}
+if [ "${ALT:-0}" = "1" ]; then
+  patch_file="$script_dir/alt_impl.patch"
+  label="alt_impl"
 else
-  echo "application directory not found" >&2
-  exit 1
+  patch_file="$script_dir/reference.patch"
+  label="reference"
 fi
-echo "reference solution applied"
+cd "$target_dir"
+if git apply "$patch_file" 2>/dev/null; then
+  echo "$label patch applied with git apply"
+else
+  patch -p1 -i "$patch_file"
+  echo "$label patch applied with patch"
+fi

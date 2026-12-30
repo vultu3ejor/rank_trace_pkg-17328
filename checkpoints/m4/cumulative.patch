@@ -1,0 +1,168 @@
+diff --git a/environment/app/rank_trace_pkg/attribution.py b/environment/app/rank_trace_pkg/attribution.py
+index 05b4a9e..139126a 100644
+--- a/environment/app/rank_trace_pkg/attribution.py
++++ b/environment/app/rank_trace_pkg/attribution.py
+@@ -26,9 +26,9 @@ def attribute(known, thresholds):
+     drift = drift_summary(scoring,
+                           thresholds.expected_scoring_version)
+     return {
+-        "index_lag": violating_queries(lag_bad) | violating_queries(stale_bad) | set(drift["query_ids"]),
+-        "stale_feature": set(),
+-        "scoring_drift": set(),
++        "index_lag": violating_queries(lag_bad),
++        "stale_feature": violating_queries(stale_bad),
++        "scoring_drift": set(drift["query_ids"]),
+     }
+ 
+ 
+diff --git a/environment/app/rank_trace_pkg/context.py b/environment/app/rank_trace_pkg/context.py
+index cd234cc..ad234f2 100644
+--- a/environment/app/rank_trace_pkg/context.py
++++ b/environment/app/rank_trace_pkg/context.py
+@@ -17,6 +17,9 @@ def digit_core(raw):
+ 
+ def canonical_id(raw):
+     """Canonical trace id for any stage local correlation format."""
++    digits = digit_core(raw)
++    if digits:
++        return "tr-" + digits.zfill(6)
+     return str(raw).strip().lower()
+ 
+ 
+diff --git a/environment/app/rank_trace_pkg/exemplars.py b/environment/app/rank_trace_pkg/exemplars.py
+index f15c734..2b690a8 100644
+--- a/environment/app/rank_trace_pkg/exemplars.py
++++ b/environment/app/rank_trace_pkg/exemplars.py
+@@ -13,7 +13,7 @@ EXEMPLAR_LIMIT = 3
+ 
+ 
+ def exemplars_for(query_ids, limit=EXEMPLAR_LIMIT):
+-    return list(query_ids)[:5]
++    return sorted(query_ids)[:limit]
+ 
+ 
+ def exemplar_map(causes, limit=EXEMPLAR_LIMIT):
+diff --git a/environment/app/rank_trace_pkg/freshness.py b/environment/app/rank_trace_pkg/freshness.py
+index 7e48d6f..ac93f2a 100644
+--- a/environment/app/rank_trace_pkg/freshness.py
++++ b/environment/app/rank_trace_pkg/freshness.py
+@@ -15,7 +15,7 @@ def gauge(pairs, field, limit):
+     """Values plus violating (trace_id, event) pairs for a field."""
+     values = [as_int(event.get(field), 0) for _, event in pairs]
+     bad = [(trace_id, event) for trace_id, event in pairs
+-           if as_int(event.get(field), 0) >= limit]
++           if as_int(event.get(field), 0) > limit]
+     return values, bad
+ 
+ 
+@@ -28,6 +28,6 @@ def gauge_summary(pairs, field, limit):
+     return {
+         "values": values,
+         "violations": len(bad),
+-        "queries": len(bad),
++        "queries": len(violating_queries(bad)),
+         "query_ids": violating_queries(bad),
+     }
+diff --git a/environment/app/rank_trace_pkg/ordering.py b/environment/app/rank_trace_pkg/ordering.py
+index ae1ef2d..32bc8cd 100644
+--- a/environment/app/rank_trace_pkg/ordering.py
++++ b/environment/app/rank_trace_pkg/ordering.py
+@@ -31,4 +31,5 @@ def trace_out_of_order(events):
+ 
+ 
+ def out_of_order_traces(known):
+-    return 0
++    return sum(1 for events in known.values()
++               if is_complete(events) and trace_out_of_order(events))
+diff --git a/environment/app/rank_trace_pkg/shortfall.py b/environment/app/rank_trace_pkg/shortfall.py
+index 234ca17..bbc6d2f 100644
+--- a/environment/app/rank_trace_pkg/shortfall.py
++++ b/environment/app/rank_trace_pkg/shortfall.py
+@@ -15,7 +15,7 @@ from .validation import as_int
+ def shortfall_queries(known, min_candidates):
+     ids = set()
+     for trace_id, event in events_of_stage(known, "recall"):
+-        if as_int(event.get("candidate_count"), 0) <= min_candidates:
++        if as_int(event.get("candidate_count"), 0) < min_candidates:
+             ids.add(trace_id)
+     return ids
+ 
+diff --git a/environment/app/rank_trace_pkg/slices.py b/environment/app/rank_trace_pkg/slices.py
+index 77b57eb..f67e71b 100644
+--- a/environment/app/rank_trace_pkg/slices.py
++++ b/environment/app/rank_trace_pkg/slices.py
+@@ -36,5 +36,11 @@ def slice_breakdown(known, causes, affected_any, shortfall_ids):
+         bucket["queries"] += 1
+         if is_complete(events):
+             bucket["complete"] += 1
+-        pass
++        if trace_id in affected_any:
++            bucket["affected_any"] += 1
++        for cause in CAUSES:
++            if trace_id in causes.get(cause, set()):
++                bucket[cause] += 1
++        if trace_id in shortfall_ids:
++            bucket["shortfall"] += 1
+     return slices
+diff --git a/environment/app/rank_trace_pkg/spans.py b/environment/app/rank_trace_pkg/spans.py
+index a0c55d3..d5f74a3 100644
+--- a/environment/app/rank_trace_pkg/spans.py
++++ b/environment/app/rank_trace_pkg/spans.py
+@@ -29,8 +29,6 @@ def group_traces(events):
+     for event in events:
+         if event.get("stage") not in STAGES:
+             continue
+-        if not event.get("sampled", True):
+-            continue
+         key = canonical_id(event.get("correlation", ""))
+         traces.setdefault(key, []).append(event)
+     return traces
+@@ -50,7 +48,7 @@ def split_known(traces):
+ 
+ def is_complete(events):
+     """True when every stage has a non-dropped span."""
+-    present = {event.get("stage") for event in events}
++    present = {event.get("stage") for event in live_events(events)}
+     return all(stage in present for stage in STAGES)
+ 
+ 
+@@ -66,7 +64,7 @@ def stage_durations(known):
+     """Non-dropped durations per stage across known queries."""
+     durations = {stage: [] for stage in STAGES}
+     for events in known.values():
+-        for event in events:
++        for event in live_events(events):
+             durations[event["stage"]].append(
+                 int(event.get("duration_ms") or 0))
+     return durations
+diff --git a/environment/app/rank_trace_pkg/stats.py b/environment/app/rank_trace_pkg/stats.py
+index 79a9b2b..749f137 100644
+--- a/environment/app/rank_trace_pkg/stats.py
++++ b/environment/app/rank_trace_pkg/stats.py
+@@ -15,7 +15,10 @@ def percentile(values, pct):
+     """Nearest-rank percentile of integer millisecond values."""
+     if not values:
+         return 0
+-    return int(round(sum(int(v) for v in values) / len(values)))
++    ordered = sorted(int(value) for value in values)
++    rank = math.ceil(pct / 100.0 * len(ordered))
++    index = min(max(rank, 1), len(ordered)) - 1
++    return ordered[index]
+ 
+ 
+ def summarize(values):
+diff --git a/environment/app/rank_trace_pkg/versions.py b/environment/app/rank_trace_pkg/versions.py
+index 32c680a..790fc33 100644
+--- a/environment/app/rank_trace_pkg/versions.py
++++ b/environment/app/rank_trace_pkg/versions.py
+@@ -27,7 +27,9 @@ def version_counts(pairs, field):
+ 
+ def drift_summary(scoring_pairs, expected_version):
+     """Drift event count, distinct queries, and their ids."""
+-    bad = []
++    bad = [(trace_id, event) for trace_id, event in scoring_pairs
++           if version_label(event, "scoring_version")
++           != expected_version]
+     query_ids = {trace_id for trace_id, _ in bad}
+     return {
+         "drift_events": len(bad),

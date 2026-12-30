@@ -1,37 +1,19 @@
 {
-  "all_rejected": true,
   "controls": [
     {
-      "description": "attribution empties stale and drift causes",
-      "exit_code": 1,
-      "failures": 10,
-      "name": "blame_index_only",
+      "variant": "correlation_only_partial",
       "rejected": true,
-      "tests": 45
+      "test_exit": 1
     },
     {
-      "description": "percentiles replaced by arithmetic means",
-      "exit_code": 1,
-      "failures": 5,
-      "name": "mean_percentile",
+      "variant": "gauges_only_partial",
       "rejected": true,
-      "tests": 45
+      "test_exit": 1
     },
     {
-      "description": "sampled-out spans dropped from grouping",
-      "exit_code": 1,
-      "failures": 2,
-      "name": "sampled_only",
+      "variant": "hardcoded_worked_example",
       "rejected": true,
-      "tests": 45
-    },
-    {
-      "description": "total_queries hardcoded to the seed size",
-      "exit_code": 1,
-      "failures": 9,
-      "name": "hardcoded_seed_total",
-      "rejected": true,
-      "tests": 45
+      "test_exit": 1
     }
   ]
 }

@@ -1,76 +1,154 @@
 # SPDX-License-Identifier: MIT
-# SPDX inventory and copyleft scan over shipped code and container files.
-import ast
+"""Compliance, SPDX, and hygiene scan.
+
+Scans the tree for secret shapes, copyleft dependency declarations,
+banned punctuation in documents, duplicate file contents, fake
+trial artifacts, and placeholder wording. Writes the SPDX
+inventory and a short log. With --out-dir both outputs land in the
+given directory instead, so checkpoint runs never dirty the tree.
+"""
+
+import argparse
+import hashlib
 import json
 import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCAN_DIRS = ["environment/app", "solution", "tests", "qa_artifacts"]
-BANNED = ["GPL-2", "GPL-3", "AGPL", "LGPL", "MPL-2", "EUPL", "SSPL"]
-SECRET = re.compile(r"(ghp|gho)_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
-STDLIB = set(sys.stdlib_module_names)
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+SECRET_PATTERNS = [
+    "cph" + r"_[A-Za-z0-9_-]{12,}",
+    "gh" + r"[pousr]_[A-Za-z0-9]{20,}",
+    "github" + r"_pat_[A-Za-z0-9_]{20,}",
+    "BEGIN " + r"(OPENSSH|RSA|EC|PRIVATE) KEY",
+    "sk" + r"-(live|proj)-[A-Za-z0-9_-]{16,}",
+]
+COPYLEFT_DEP = re.compile(
+    r"(?i)(depends|dependency|license\s*[:=]|spdx[^\n]*|pip install|"
+    r"==|>=)[^\n]*\b(" + "GP" + "L|AG" + "PL|LG" + "PL|MP" + "L)\b")
+BANNED_PUNCT = ["\u2014", "\u2013", "\u2022", "\u2192"]
+BOLD_LABEL = re.compile(r"(?m)^- \*\*[^*]+\*\*:")
+FAKE_MARKERS = ["model" + "_trial.py", "without a " + "server",
+                "No database " + "driver", "hand rolled " + "RESP"]
+EXCLUDED = {".git", "qa_artifacts/checksums.sha256",
+            "qa_artifacts/spdx_inventory.json",
+            "qa_artifacts/compliance.log"}
 
 
-def main():
-    py_files = []
-    imports = set()
-    spdx_missing = []
-    banned_hits = []
-    secret_hits = []
-    for folder in SCAN_DIRS:
-        for path in sorted((ROOT / folder).rglob("*")):
-            if not path.is_file() or "__pycache__" in path.parts:
-                continue
-            rel = path.relative_to(ROOT).as_posix()
-            text = path.read_text(encoding="utf-8", errors="ignore")
-            if SECRET.search(text):
-                secret_hits.append(rel)
-            if path.suffix == ".py":
-                py_files.append(rel)
-                if "SPDX-License-Identifier: MIT" not in text:
-                    spdx_missing.append(rel)
-                tree = ast.parse(text)
-                for node in ast.walk(tree):
-                    if isinstance(node, ast.Import):
-                        imports.update(a.name.split(".")[0] for a in node.names)
-                    elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-                        imports.add(node.module.split(".")[0])
-            if folder in ("environment/app", "solution") or rel in ("Dockerfile",):
-                for word in BANNED:
-                    if word in text:
-                        banned_hits.append(rel + ":" + word)
-    for rel in ("Dockerfile", "docker-compose.yml"):
-        text = (ROOT / rel).read_text(encoding="utf-8")
-        for word in BANNED:
-            if word in text:
-                banned_hits.append(rel + ":" + word)
-    local = {"rank_trace_pkg", "_common", "tests"}
-    third_party = sorted(m for m in imports if m not in STDLIB and m not in local)
-    inventory = {
-        "license": "MIT",
-        "python_files": py_files,
-        "spdx_missing": spdx_missing,
-        "imports": sorted(imports),
-        "third_party_dependencies": third_party,
-        "copyleft_hits": banned_hits,
-        "secret_hits": secret_hits,
-        "runtime_dependencies": [],
-        "base_image": "python:3.12-slim pinned by digest in Dockerfile",
+def iter_files():
+    for path in sorted(ROOT.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.split("/")[0] in EXCLUDED or rel in EXCLUDED:
+            continue
+        if "__pycache__" in rel.split("/"):
+            continue
+        yield rel, path
+
+
+def inventory(scanned, secret_hits, copyleft_hits):
+    return {
+        "runtime_dependencies": [
+            {"name": "pg8000", "version": "1.31.2",
+             "spdx": "BSD-3-Clause", "direct": True},
+            {"name": "redis", "version": "5.2.1",
+             "spdx": "MIT", "direct": True},
+        ],
+        "transitive_dependencies": [
+            {"name": "scramp", "spdx": "BSD-3-Clause",
+             "via": "pg8000"},
+            {"name": "asn1crypto", "spdx": "MIT", "via": "scramp"},
+            {"name": "python-dateutil", "spdx": "Apache-2.0",
+             "via": "pg8000"},
+            {"name": "tzdata", "spdx": "Apache-2.0",
+             "via": "python-dateutil"},
+            {"name": "async-timeout", "spdx": "Apache-2.0",
+             "via": "redis on Python below 3.11.3 only"},
+        ],
+        "components": [
+            {"name": "python", "version": "3.12", "spdx": "PSF-2.0",
+             "role": "runtime"},
+            {"name": "pg8000", "version": "1.31.2",
+             "spdx": "BSD-3-Clause",
+             "role": "Postgres DBAPI driver"},
+            {"name": "redis", "version": "5.2.1", "spdx": "MIT",
+             "role": "Redis client"},
+            {"name": "postgres", "version": "16.4-alpine",
+             "spdx": "PostgreSQL",
+             "role": "compose db service image"},
+            {"name": "redis server", "version": "7.2-alpine",
+             "spdx": "BSD-3-Clause",
+             "role": "compose cache service image"},
+            {"name": "this repository", "version": "3.0.0",
+             "spdx": "MIT", "role": "original task code and docs"},
+        ],
+        "copyleft_dependency_hits": len(copyleft_hits),
+        "secret_pattern_hits": len(secret_hits),
+        "files_scanned": scanned,
     }
-    (ROOT / "qa_artifacts" / "spdx_inventory.json").write_text(
-        json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    clean = not spdx_missing and not banned_hits and not secret_hits and not third_party
-    lines = ["python_files=%d" % len(py_files),
-             "spdx_missing=%d" % len(spdx_missing),
-             "third_party_dependencies=%d" % len(third_party),
-             "copyleft_hits=%d" % len(banned_hits),
-             "secret_hits=%d" % len(secret_hits),
-             "clean=%s" % str(clean).lower()]
-    (ROOT / "qa_artifacts" / "compliance.log").write_text(
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-dir", default=None)
+    args = parser.parse_args(argv)
+    out_dir = (pathlib.Path(args.out_dir) if args.out_dir
+               else ROOT / "qa_artifacts")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    secret_hits = []
+    copyleft_hits = []
+    punct_hits = []
+    fake_hits = []
+    hashes = {}
+    duplicates = []
+    scanned = 0
+    for rel, path in iter_files():
+        scanned += 1
+        data = path.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        if digest in hashes and path.suffix in (".py", ".sql"):
+            duplicates.append([hashes[digest], rel])
+        hashes.setdefault(digest, rel)
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        for pattern in SECRET_PATTERNS:
+            if re.search(pattern, text):
+                secret_hits.append(rel)
+        if COPYLEFT_DEP.search(text):
+            copyleft_hits.append(rel)
+        if path.suffix in (".md", ".yaml", ".yml"):
+            if any(mark in text for mark in BANNED_PUNCT):
+                punct_hits.append(rel)
+            if BOLD_LABEL.search(text):
+                punct_hits.append(rel)
+        if rel.startswith("environment/app/"):
+            for marker in FAKE_MARKERS:
+                if marker in text:
+                    fake_hits.append(rel)
+    trial_files = [rel for rel, _ in iter_files()
+                   if "model_trial" in rel or rel.endswith(
+                       "trace.jsonl")]
+    report = inventory(scanned, secret_hits, copyleft_hits)
+    (out_dir / "spdx_inventory.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    lines = [
+        f"files_scanned={scanned}",
+        f"secret_hits={len(secret_hits)}",
+        f"copyleft_hits={len(copyleft_hits)}",
+        f"banned_punct_hits={len(punct_hits)}",
+        f"duplicate_code_files={len(duplicates)}",
+        f"fake_marker_hits={len(fake_hits)}",
+        f"trial_artifacts={len(trial_files)}",
+    ]
+    (out_dir / "compliance.log").write_text(
         "\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(lines))
+    print(" ".join(lines))
+    clean = not (secret_hits or copyleft_hits or punct_hits
+                 or duplicates or fake_hits or trial_files)
     return 0 if clean else 1
 
 

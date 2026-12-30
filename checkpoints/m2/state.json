@@ -1,0 +1,7 @@
+{
+  "milestone_id": "m2",
+  "title": "Correlation and grouping",
+  "checkpoint": "checkpoints/m2",
+  "cumulative_patch": "checkpoints/m2/cumulative.patch",
+  "verify": "checkpoints/m2/verify.sh"
+}

@@ -1,42 +1,108 @@
 # SPDX-License-Identifier: MIT
-# Static guards: solver code must not reach outside the app workspace,
-# use the network, shell out, or carry hardcoded seed answers.
+"""Anti-cheat and real-infrastructure presence checks.
+
+The import whitelist is the full standard library minus a banned
+set, plus the two pinned drivers and the application package, so
+ordinary modules such as tempfile and pathlib stay legal. Hidden
+directory checks use path shaped markers only, never bare words
+that appear in ordinary English prose.
+"""
+
+import ast
+import os
 import pathlib
 import re
+import sys
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-APP = ROOT / "environment" / "app"
-
-BANNED = [
-    (r"\bimport\s+(socket|urllib|requests|http|subprocess|os|sys)\b", "outside import"),
-    (r"\b(eval|exec|__import__|compile)\s*\(", "dynamic execution"),
-    (r"tests/|solution/|checkpoints/|qa_artifacts/", "reads grading material"),
-    (r"seed_events", "hardcodes the seed bundle"),
-    (r"\b620\b", "hardcodes the seed query count"),
-]
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+APP_DIR = pathlib.Path(os.environ.get("HARBOR_APP_DIR")
+                       or ROOT / "environment" / "app")
+sys.path.insert(0, str(APP_DIR))
 
 
-class AntiCheatTests(unittest.TestCase):
-    def sources(self):
-        return sorted((APP / "rank_trace_pkg").glob("*.py"))
+def app_sources():
+    sources = {}
+    for path in sorted(APP_DIR.rglob("*.py")):
+        sources[path.relative_to(APP_DIR).as_posix()] = path.read_text(
+            encoding="utf-8")
+    return sources
 
-    def test_package_sources_exist(self):
-        names = {p.name for p in self.sources()}
-        self.assertTrue({"context.py", "spans.py", "freshness.py",
-                         "attribution.py", "report.py"} <= names)
 
-    def test_no_banned_patterns(self):
-        for path in self.sources():
-            text = path.read_text(encoding="utf-8")
-            for pattern, label in BANNED:
-                self.assertIsNone(re.search(pattern, text),
-                                  "%s in %s" % (label, path.name))
+def imported_roots(text):
+    tree = ast.parse(text)
+    roots = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                roots.add(alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            if node.module:
+                roots.add(node.module.split(".")[0])
+    return roots
 
-    def test_spdx_header_present(self):
-        for path in self.sources():
-            self.assertIn("SPDX-License-Identifier: MIT",
-                          path.read_text(encoding="utf-8"), path.name)
+
+class TestAntiCheat(unittest.TestCase):
+    def test_import_whitelist(self):
+        banned = {"subprocess", "ctypes", "multiprocessing", "pty",
+                  "telnetlib", "ftplib", "importlib"}
+        local_modules = {p.stem for p in APP_DIR.glob("*.py")}
+        allowed = sys.stdlib_module_names - banned | {
+            "pg8000", "redis", "rank_trace_pkg"} | local_modules
+        for name, text in app_sources().items():
+            roots = imported_roots(text)
+            self.assertEqual(roots - allowed, set(),
+                             f"disallowed imports in {name}: "
+                             f"{sorted(roots - allowed)}")
+            self.assertEqual(roots & banned, set(), name)
+
+    def test_no_secret_patterns_in_app(self):
+        patterns = ["cph" + "_", "ghp" + "_", "gho" + "_",
+                    "BEGIN " + "PRIVATE", "sk" + "-live-"]
+        credential_assignment = re.compile(
+            r"(?i)(api_key|client_secret|access_token)\s*=\s*"
+            r"[\"'][^\"']{8,}[\"']")
+        for name, text in app_sources().items():
+            for pat in patterns:
+                self.assertNotIn(pat, text, f"{pat} found in {name}")
+            self.assertIsNone(credential_assignment.search(text), name)
+
+    def test_no_hidden_directory_references_in_app(self):
+        for name, text in app_sources().items():
+            for marker in ("tests/", "solution/", "audit/",
+                           "checkpoints/", "test_outputs", "unittest",
+                           "HARBOR_APP_DIR", "qa_artifacts/"):
+                self.assertNotIn(marker, text, f"{marker} in {name}")
+
+    def test_no_dynamic_code_execution_in_app(self):
+        for name, text in app_sources().items():
+            tree = ast.parse(text)
+            called = {node.func.id for node in ast.walk(tree)
+                      if isinstance(node, ast.Call)
+                      and isinstance(node.func, ast.Name)}
+            self.assertEqual(called & {"eval", "exec", "__import__"},
+                             set(), name)
+
+    def test_real_infrastructure_clients_present(self):
+        sources = app_sources()
+        db = sources["rank_trace_pkg/db_store.py"]
+        cache = sources["rank_trace_pkg/cache_store.py"]
+        http = sources["rank_trace_pkg/http_api.py"]
+        self.assertIn("pg8000.dbapi", db)
+        self.assertIn('cur.execute("SELECT 1")', db)
+        self.assertIn("finally:", db)
+        self.assertIn("redis.Redis", cache)
+        self.assertIn("setex", cache)
+        self.assertIn("client.sadd(", cache)
+        self.assertIn("finally:", cache)
+        self.assertIn("ThreadingHTTPServer((", http)
+
+    def test_no_hardcoded_report_shortcut(self):
+        report = app_sources()["rank_trace_pkg/report.py"]
+        self.assertNotIn('"total_queries": 620', report)
+        self.assertNotIn('"affected_any": 273', report)
+        self.assertIn("build_report", report)
+        self.assertIn("group_traces", report)
 
 
 if __name__ == "__main__":

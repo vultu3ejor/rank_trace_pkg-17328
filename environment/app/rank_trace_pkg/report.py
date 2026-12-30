@@ -1,86 +1,83 @@
 # SPDX-License-Identifier: MIT
-# Report assembly over the degraded helpers above.
-from .attribution import attribute
-from .freshness import gauge
-from .spans import STAGES, group_traces, percentile
+"""Report assembly for one ranking trace bundle.
+
+The builder wires the domain modules in pipeline order: validate,
+normalize, group spans into traces, split known queries from
+orphans, then read gauges, versions, attribution, shortfall,
+ordering, exemplars, and slices off the same known population.
+Every statistic follows the bundle contract in instruction.md.
+"""
+
+from .attribution import affected_union, attribute, cause_counts
+from .exemplars import exemplar_map
+from .freshness import gauge_summary
+from .ingestion import normalize_events
+from .metrics import completeness
+from .ordering import out_of_order_traces
+from .shortfall import shortfall_summary
+from .slices import slice_breakdown
+from .spans import (STAGES, events_of_stage, group_traces,
+                    is_complete, split_known, stage_counts,
+                    stage_durations)
+from .stats import percentile, percentile_map
+from .thresholds import parse_thresholds
+from .validation import validate_bundle
+from .versions import drift_summary, version_counts
 
 
 def build_report(payload):
-    thresholds = payload.get("thresholds", {})
-    age_limit = int(thresholds.get("feature_age_ms", 0))
-    lag_limit = int(thresholds.get("index_lag_ms", 0))
-    min_candidates = int(thresholds.get("min_candidates", 0))
-    expected = payload.get("expected_scoring_version", "")
-    traces = group_traces(payload.get("events", []))
-    known = {k: v for k, v in traces.items() if any(e.get("stage") == "gateway" for e in v)}
-    orphan_spans = 0
-    complete = 0
-    stage_counts = {s: 0 for s in STAGES}
-    durations = {s: [] for s in STAGES}
-    slices = {}
-    for trace_id, events in known.items():
-        present = {e.get("stage") for e in events}
-        if len(present) == len(STAGES):
-            complete += 1
-        gateway = [e for e in events if e.get("stage") == "gateway"][0]
-        bucket = slices.setdefault(gateway.get("query_slice", "unknown"),
-                                   {"queries": 0, "complete": 0, "affected_any": 0,
-                                    "index_lag": 0, "stale_feature": 0,
-                                    "scoring_drift": 0, "shortfall": 0})
-        bucket["queries"] += 1
-        if len(present) == len(STAGES):
-            bucket["complete"] += 1
-        for event in events:
-            stage_counts[event["stage"]] += 1
-            durations[event["stage"]].append(int(event.get("duration_ms", 0)))
-    feature_events = [e for v in known.values() for e in v if e.get("stage") == "feature"]
-    recall_events = [e for v in known.values() for e in v if e.get("stage") == "recall"]
-    scoring_events = [e for v in known.values() for e in v if e.get("stage") == "scoring"]
-    ages, stale_bad = gauge(feature_events, "feature_age_ms", age_limit)
-    lags, lag_bad = gauge(recall_events, "index_lag_ms", lag_limit)
-    causes = attribute(known, {"index_lag_ms": lag_limit}, expected)
-    affected_any = set()
-    for ids in causes.values():
-        affected_any |= ids
+    """Exact observability report for one event bundle."""
+    validate_bundle(payload)
+    thresholds = parse_thresholds(payload)
+    events = normalize_events(payload.get("events", []))
+    known, orphan_spans = split_known(group_traces(events))
     total = len(known)
-    shortfall = {tid for tid, evs in known.items() for e in evs
-                 if e.get("stage") == "recall" and int(e.get("candidate_count", 0)) <= min_candidates}
-    scoring_counts = {}
-    for e in scoring_events:
-        v = e.get("scoring_version") or "missing"
-        scoring_counts[v] = scoring_counts.get(v, 0) + 1
-    feature_counts = {}
-    for e in feature_events:
-        v = e.get("feature_version") or "missing"
-        feature_counts[v] = feature_counts.get(v, 0) + 1
+    complete = sum(1 for evs in known.values() if is_complete(evs))
+    durations = stage_durations(known)
+    feature_pairs = events_of_stage(known, "feature")
+    recall_pairs = events_of_stage(known, "recall")
+    scoring_pairs = events_of_stage(known, "scoring")
+    age = gauge_summary(feature_pairs, "feature_age_ms",
+                        thresholds.feature_age_ms)
+    lag = gauge_summary(recall_pairs, "index_lag_ms",
+                        thresholds.index_lag_ms)
+    drift = drift_summary(scoring_pairs,
+                          thresholds.expected_scoring_version)
+    causes = attribute(known, thresholds)
+    affected_any = affected_union(causes)
+    shortfall = shortfall_summary(known, thresholds, causes,
+                                  affected_any)
     return {
         "total_queries": total,
         "complete_traces": complete,
         "incomplete_traces": total - complete,
         "orphan_spans": orphan_spans,
-        "out_of_order_traces": 0,
-        "trace_completeness": round(complete / total, 6) if total else 0.0,
-        "stage_counts": stage_counts,
-        "stage_duration_p50_ms": {s: percentile(durations[s], 50) for s in STAGES},
-        "stage_duration_p95_ms": {s: percentile(durations[s], 95) for s in STAGES},
-        "feature_age_p50_ms": percentile(ages, 50),
-        "feature_age_p95_ms": percentile(ages, 95),
-        "freshness_violations": len(stale_bad),
-        "stale_queries": len(stale_bad),
-        "index_lag_p50_ms": percentile(lags, 50),
-        "index_lag_p95_ms": percentile(lags, 95),
-        "lag_violations": len(lag_bad),
-        "lag_queries": len(lag_bad),
-        "scoring_version_counts": scoring_counts,
-        "feature_version_counts": feature_counts,
-        "drift_events": 0,
-        "version_drift_queries": 0,
-        "affected_by_cause": {k: len(v) for k, v in causes.items()},
+        "out_of_order_traces": out_of_order_traces(known),
+        "trace_completeness": completeness(complete, total),
+        "stage_counts": stage_counts(known),
+        "stage_duration_p50_ms": percentile_map(durations, 50),
+        "stage_duration_p95_ms": percentile_map(durations, 95),
+        "feature_age_p50_ms": percentile(age["values"], 50),
+        "feature_age_p95_ms": percentile(age["values"], 95),
+        "freshness_violations": age["violations"],
+        "stale_queries": age["queries"],
+        "index_lag_p50_ms": percentile(lag["values"], 50),
+        "index_lag_p95_ms": percentile(lag["values"], 95),
+        "lag_violations": lag["violations"],
+        "lag_queries": lag["queries"],
+        "scoring_version_counts": version_counts(
+            scoring_pairs, "scoring_version"),
+        "feature_version_counts": version_counts(
+            feature_pairs, "feature_version"),
+        "drift_events": drift["drift_events"],
+        "version_drift_queries": drift["version_drift_queries"],
+        "affected_by_cause": cause_counts(causes),
         "affected_any": len(affected_any),
         "unaffected_queries": total - len(affected_any),
-        "exemplars": {k: list(v)[:5] for k, v in causes.items()},
-        "shortfall_queries": len(shortfall),
-        "shortfall_by_cause": {k: len(shortfall & v) for k, v in causes.items()},
-        "shortfall_unexplained": len(shortfall - affected_any),
-        "slice_breakdown": slices,
+        "exemplars": exemplar_map(causes),
+        "shortfall_queries": shortfall["shortfall_queries"],
+        "shortfall_by_cause": shortfall["shortfall_by_cause"],
+        "shortfall_unexplained": shortfall["shortfall_unexplained"],
+        "slice_breakdown": slice_breakdown(
+            known, causes, affected_any, shortfall["ids"]),
     }

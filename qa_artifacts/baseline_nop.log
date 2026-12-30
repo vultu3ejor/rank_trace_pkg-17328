@@ -1,10 +1,9 @@
-baseline_nop tests=48 failures=34 exit=1 expected=fail verdict=PASS
-...FFF.FFF.FFF...FFFFFFF..FFFFFFFF.F.FFF.FFFFF.F
+FFF.FFF.FFF....FFFFFF.FFFFFFFFF.F.FFF.FFFFF.FFFF..F....F....F.........sssss
 ======================================================================
-FAIL: test_each_cause_attributed_separately (test_outputs.AttributionTests.test_each_cause_attributed_separately)
+FAIL: test_each_cause_attributed_separately (tests.test_outputs.AttributionTests.test_each_cause_attributed_separately)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 256, in test_each_cause_attributed_separately
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 256, in test_each_cause_attributed_separately
     self.assertEqual(report["affected_by_cause"],
 AssertionError: {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0} != {'index_lag': 1, 'stale_feature': 1, 'scoring_drift': 1}
 - {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0}
@@ -15,10 +14,10 @@ AssertionError: {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0} != {'in
 
 
 ======================================================================
-FAIL: test_exemplars_sorted_and_capped (test_outputs.AttributionTests.test_exemplars_sorted_and_capped)
+FAIL: test_exemplars_sorted_and_capped (tests.test_outputs.AttributionTests.test_exemplars_sorted_and_capped)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 273, in test_exemplars_sorted_and_capped
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 273, in test_exemplars_sorted_and_capped
     self.assertEqual(report["exemplars"]["index_lag"],
 AssertionError: Lists differ: [] != ['tr-000091', 'tr-000093', 'tr-000095']
 
@@ -30,34 +29,34 @@ First extra element 0:
 + ['tr-000091', 'tr-000093', 'tr-000095']
 
 ======================================================================
-FAIL: test_overlapping_causes_union_not_sum (test_outputs.AttributionTests.test_overlapping_causes_union_not_sum)
+FAIL: test_overlapping_causes_union_not_sum (tests.test_outputs.AttributionTests.test_overlapping_causes_union_not_sum)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 264, in test_overlapping_causes_union_not_sum
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 264, in test_overlapping_causes_union_not_sum
     self.assertEqual(sum(report["affected_by_cause"].values()), 4)
 AssertionError: 0 != 4
 
 ======================================================================
-FAIL: test_seed_bundle_shape_and_faults (test_outputs.AttributionTests.test_seed_bundle_shape_and_faults)
+FAIL: test_seed_bundle_shape_and_faults (tests.test_outputs.AttributionTests.test_seed_bundle_shape_and_faults)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 314, in test_seed_bundle_shape_and_faults
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 314, in test_seed_bundle_shape_and_faults
     self.assertEqual(report["orphan_spans"], 18)
-AssertionError: 0 != 18
+AssertionError: 2371 != 18
 
 ======================================================================
-FAIL: test_shortfall_by_cause_and_unexplained (test_outputs.AttributionTests.test_shortfall_by_cause_and_unexplained)
+FAIL: test_shortfall_by_cause_and_unexplained (tests.test_outputs.AttributionTests.test_shortfall_by_cause_and_unexplained)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 282, in test_shortfall_by_cause_and_unexplained
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 282, in test_shortfall_by_cause_and_unexplained
     self.assertEqual(report["shortfall_queries"], 3)
 AssertionError: 0 != 3
 
 ======================================================================
-FAIL: test_slice_breakdown (test_outputs.AttributionTests.test_slice_breakdown)
+FAIL: test_slice_breakdown (tests.test_outputs.AttributionTests.test_slice_breakdown)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 293, in test_slice_breakdown
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 293, in test_slice_breakdown
     self.assertEqual(report["slice_breakdown"]["head"],
 AssertionError: {'affected_any': 0, 'complete': 0, 'index_l[72 chars]': 0} != {'queries': 2, 'complete': 2, 'affected_any[72 chars]': 1}
 - {'affected_any': 0,
@@ -89,122 +88,122 @@ AssertionError: {'affected_any': 0, 'complete': 0, 'index_l[72 chars]': 0} != {'
    'stale_feature': 0}
 
 ======================================================================
-FAIL: test_completeness_rounding (test_outputs.CorrelationTests.test_completeness_rounding)
+FAIL: test_completeness_rounding (tests.test_outputs.CorrelationTests.test_completeness_rounding)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 172, in test_completeness_rounding
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 172, in test_completeness_rounding
     self.assertEqual(report["trace_completeness"], 0.333333)
 AssertionError: 0.0 != 0.333333
 
 ======================================================================
-FAIL: test_dropped_stage_breaks_completeness_not_counts (test_outputs.CorrelationTests.test_dropped_stage_breaks_completeness_not_counts)
+FAIL: test_dropped_stage_breaks_completeness_not_counts (tests.test_outputs.CorrelationTests.test_dropped_stage_breaks_completeness_not_counts)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 129, in test_dropped_stage_breaks_completeness_not_counts
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 129, in test_dropped_stage_breaks_completeness_not_counts
     self.assertEqual(report["stage_counts"]["assembly"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_duplicate_stage_events_counted_once_for_cause (test_outputs.CorrelationTests.test_duplicate_stage_events_counted_once_for_cause)
+FAIL: test_duplicate_stage_events_counted_once_for_cause (tests.test_outputs.CorrelationTests.test_duplicate_stage_events_counted_once_for_cause)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 142, in test_duplicate_stage_events_counted_once_for_cause
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 142, in test_duplicate_stage_events_counted_once_for_cause
     self.assertEqual(report["stage_counts"]["recall"], 2)
 AssertionError: 0 != 2
 
 ======================================================================
-FAIL: test_no_gateway_at_all (test_outputs.CorrelationTests.test_no_gateway_at_all)
+FAIL: test_orphan_spans_excluded_from_stats (tests.test_outputs.CorrelationTests.test_orphan_spans_excluded_from_stats)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 158, in test_no_gateway_at_all
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 105, in test_orphan_spans_excluded_from_stats
     self.assertEqual(report["orphan_spans"], 4)
-AssertionError: 0 != 4
+AssertionError: 8 != 4
 
 ======================================================================
-FAIL: test_orphan_spans_excluded_from_stats (test_outputs.CorrelationTests.test_orphan_spans_excluded_from_stats)
+FAIL: test_out_of_order_uses_mono_not_wall (tests.test_outputs.CorrelationTests.test_out_of_order_uses_mono_not_wall)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 105, in test_orphan_spans_excluded_from_stats
-    self.assertEqual(report["orphan_spans"], 4)
-AssertionError: 0 != 4
-
-======================================================================
-FAIL: test_out_of_order_uses_mono_not_wall (test_outputs.CorrelationTests.test_out_of_order_uses_mono_not_wall)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 163, in test_out_of_order_uses_mono_not_wall
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 163, in test_out_of_order_uses_mono_not_wall
     self.assertEqual(report["out_of_order_traces"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_sampled_out_spans_still_count (test_outputs.CorrelationTests.test_sampled_out_spans_still_count)
+FAIL: test_sampled_out_spans_still_count (tests.test_outputs.CorrelationTests.test_sampled_out_spans_still_count)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 121, in test_sampled_out_spans_still_count
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 121, in test_sampled_out_spans_still_count
     self.assertEqual(report["complete_traces"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_stage_formats_join_one_trace (test_outputs.CorrelationTests.test_stage_formats_join_one_trace)
+FAIL: test_stage_formats_join_one_trace (tests.test_outputs.CorrelationTests.test_stage_formats_join_one_trace)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 88, in test_stage_formats_join_one_trace
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 88, in test_stage_formats_join_one_trace
     self.assertEqual(report["complete_traces"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_unknown_stage_ignored (test_outputs.CorrelationTests.test_unknown_stage_ignored)
+FAIL: test_unknown_stage_ignored (tests.test_outputs.CorrelationTests.test_unknown_stage_ignored)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 115, in test_unknown_stage_ignored
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 115, in test_unknown_stage_ignored
     self.assertEqual(report["complete_traces"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_unpadded_digits_join_and_pad (test_outputs.CorrelationTests.test_unpadded_digits_join_and_pad)
+FAIL: test_unpadded_digits_join_and_pad (tests.test_outputs.CorrelationTests.test_unpadded_digits_join_and_pad)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 97, in test_unpadded_digits_join_and_pad
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 97, in test_unpadded_digits_join_and_pad
     self.assertEqual(report["complete_traces"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_dropped_orphan_span_still_counts (test_outputs.EdgeSemanticsTests.test_dropped_orphan_span_still_counts)
+FAIL: test_dropped_gateway_known_but_incomplete (tests.test_outputs.EdgeSemanticsTests.test_dropped_gateway_known_but_incomplete)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 362, in test_dropped_orphan_span_still_counts
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 356, in test_dropped_gateway_known_but_incomplete
+    self.assertEqual(report["orphan_spans"], 0)
+AssertionError: 4 != 0
+
+======================================================================
+FAIL: test_dropped_orphan_span_still_counts (tests.test_outputs.EdgeSemanticsTests.test_dropped_orphan_span_still_counts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 362, in test_dropped_orphan_span_still_counts
     self.assertEqual(report["orphan_spans"], 4)
-AssertionError: 0 != 4
+AssertionError: 8 != 4
 
 ======================================================================
-FAIL: test_duplicate_stage_does_not_fill_missing_stage (test_outputs.EdgeSemanticsTests.test_duplicate_stage_does_not_fill_missing_stage)
+FAIL: test_duplicate_stage_does_not_fill_missing_stage (tests.test_outputs.EdgeSemanticsTests.test_duplicate_stage_does_not_fill_missing_stage)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 437, in test_duplicate_stage_does_not_fill_missing_stage
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 437, in test_duplicate_stage_does_not_fill_missing_stage
     self.assertEqual(report["stage_counts"]["recall"], 2)
 AssertionError: 0 != 2
 
 ======================================================================
-FAIL: test_duration_percentile_rank_boundaries (test_outputs.EdgeSemanticsTests.test_duration_percentile_rank_boundaries)
+FAIL: test_duration_percentile_rank_boundaries (tests.test_outputs.EdgeSemanticsTests.test_duration_percentile_rank_boundaries)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 450, in test_duration_percentile_rank_boundaries
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 450, in test_duration_percentile_rank_boundaries
     self.assertEqual(report["stage_duration_p50_ms"]["recall"], 10)
 AssertionError: 0 != 10
 
 ======================================================================
-FAIL: test_empty_thresholds_default_to_zero (test_outputs.EdgeSemanticsTests.test_empty_thresholds_default_to_zero)
+FAIL: test_empty_thresholds_default_to_zero (tests.test_outputs.EdgeSemanticsTests.test_empty_thresholds_default_to_zero)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 393, in test_empty_thresholds_default_to_zero
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 393, in test_empty_thresholds_default_to_zero
     self.assertEqual(report["affected_by_cause"]["index_lag"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_large_bundle_overlap_arithmetic (test_outputs.EdgeSemanticsTests.test_large_bundle_overlap_arithmetic)
+FAIL: test_large_bundle_overlap_arithmetic (tests.test_outputs.EdgeSemanticsTests.test_large_bundle_overlap_arithmetic)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 427, in test_large_bundle_overlap_arithmetic
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 427, in test_large_bundle_overlap_arithmetic
     self.assertEqual(report["affected_by_cause"],
 AssertionError: {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0} != {'index_lag': 50, 'stale_feature': 40, 'scoring_drift': 20}
 - {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0}
@@ -213,10 +212,10 @@ AssertionError: {'index_lag': 0, 'scoring_drift': 0, 'stale_feature': 0} != {'in
 
 
 ======================================================================
-FAIL: test_long_digit_core_not_truncated (test_outputs.EdgeSemanticsTests.test_long_digit_core_not_truncated)
+FAIL: test_long_digit_core_not_truncated (tests.test_outputs.EdgeSemanticsTests.test_long_digit_core_not_truncated)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 342, in test_long_digit_core_not_truncated
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 342, in test_long_digit_core_not_truncated
     self.assertEqual(report["exemplars"]["index_lag"], ["tr-1234567"])
 AssertionError: Lists differ: [] != ['tr-1234567']
 
@@ -228,28 +227,28 @@ First extra element 0:
 + ['tr-1234567']
 
 ======================================================================
-FAIL: test_missing_feature_version_labelled (test_outputs.EdgeSemanticsTests.test_missing_feature_version_labelled)
+FAIL: test_missing_feature_version_labelled (tests.test_outputs.EdgeSemanticsTests.test_missing_feature_version_labelled)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 381, in test_missing_feature_version_labelled
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 381, in test_missing_feature_version_labelled
     self.assertEqual(report["feature_version_counts"], {"missing": 1})
 AssertionError: {} != {'missing': 1}
 - {}
 + {'missing': 1}
 
 ======================================================================
-FAIL: test_missing_numeric_fields_count_as_zero (test_outputs.EdgeSemanticsTests.test_missing_numeric_fields_count_as_zero)
+FAIL: test_missing_numeric_fields_count_as_zero (tests.test_outputs.EdgeSemanticsTests.test_missing_numeric_fields_count_as_zero)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 373, in test_missing_numeric_fields_count_as_zero
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 373, in test_missing_numeric_fields_count_as_zero
     self.assertEqual(report["shortfall_queries"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_multiple_digit_groups_concatenate (test_outputs.EdgeSemanticsTests.test_multiple_digit_groups_concatenate)
+FAIL: test_multiple_digit_groups_concatenate (tests.test_outputs.EdgeSemanticsTests.test_multiple_digit_groups_concatenate)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 350, in test_multiple_digit_groups_concatenate
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 350, in test_multiple_digit_groups_concatenate
     self.assertEqual(report["exemplars"]["index_lag"], ["tr-001234"])
 AssertionError: Lists differ: ['stage12x34'] != ['tr-001234']
 
@@ -261,80 +260,129 @@ First differing element 0:
 + ['tr-001234']
 
 ======================================================================
-FAIL: test_worked_example_from_instruction (test_outputs.EdgeSemanticsTests.test_worked_example_from_instruction)
+FAIL: test_worked_example_from_instruction (tests.test_outputs.EdgeSemanticsTests.test_worked_example_from_instruction)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 406, in test_worked_example_from_instruction
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 406, in test_worked_example_from_instruction
     self.assertEqual(report["complete_traces"], 3)
 AssertionError: 0 != 3
 
 ======================================================================
-FAIL: test_custom_thresholds_respected (test_outputs.GaugeTests.test_custom_thresholds_respected)
+FAIL: test_custom_thresholds_respected (tests.test_outputs.GaugeTests.test_custom_thresholds_respected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 218, in test_custom_thresholds_respected
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 218, in test_custom_thresholds_respected
     self.assertEqual(report["affected_by_cause"]["index_lag"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_dropped_feature_event_not_a_violation (test_outputs.GaugeTests.test_dropped_feature_event_not_a_violation)
+FAIL: test_dropped_feature_event_not_a_violation (tests.test_outputs.GaugeTests.test_dropped_feature_event_not_a_violation)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 226, in test_dropped_feature_event_not_a_violation
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 226, in test_dropped_feature_event_not_a_violation
     self.assertEqual(report["stage_counts"]["feature"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_missing_scoring_version_is_drift (test_outputs.GaugeTests.test_missing_scoring_version_is_drift)
+FAIL: test_missing_scoring_version_is_drift (tests.test_outputs.GaugeTests.test_missing_scoring_version_is_drift)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 240, in test_missing_scoring_version_is_drift
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 240, in test_missing_scoring_version_is_drift
     self.assertEqual(report["drift_events"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_one_over_threshold_violates (test_outputs.GaugeTests.test_one_over_threshold_violates)
+FAIL: test_one_over_threshold_violates (tests.test_outputs.GaugeTests.test_one_over_threshold_violates)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 211, in test_one_over_threshold_violates
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 211, in test_one_over_threshold_violates
     self.assertEqual(report["lag_violations"], 1)
 AssertionError: 0 != 1
 
 ======================================================================
-FAIL: test_percentile_even_count (test_outputs.GaugeTests.test_percentile_even_count)
+FAIL: test_percentile_even_count (tests.test_outputs.GaugeTests.test_percentile_even_count)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 189, in test_percentile_even_count
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 189, in test_percentile_even_count
     self.assertEqual(report["feature_age_p50_ms"], 200)
 AssertionError: 0 != 200
 
 ======================================================================
-FAIL: test_percentile_nearest_rank_not_mean (test_outputs.GaugeTests.test_percentile_nearest_rank_not_mean)
+FAIL: test_percentile_nearest_rank_not_mean (tests.test_outputs.GaugeTests.test_percentile_nearest_rank_not_mean)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 181, in test_percentile_nearest_rank_not_mean
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 181, in test_percentile_nearest_rank_not_mean
     self.assertEqual(report["index_lag_p50_ms"], 30)
 AssertionError: 0 != 30
 
 ======================================================================
-FAIL: test_stage_duration_percentiles (test_outputs.GaugeTests.test_stage_duration_percentiles)
+FAIL: test_stage_duration_percentiles (tests.test_outputs.GaugeTests.test_stage_duration_percentiles)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 197, in test_stage_duration_percentiles
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 197, in test_stage_duration_percentiles
     self.assertEqual(report["stage_duration_p50_ms"]["recall"], 45)
 AssertionError: 0 != 45
 
 ======================================================================
-FAIL: test_version_counts (test_outputs.GaugeTests.test_version_counts)
+FAIL: test_version_counts (tests.test_outputs.GaugeTests.test_version_counts)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "./tests/test_outputs.py", line 233, in test_version_counts
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_outputs.py", line 233, in test_version_counts
     self.assertEqual(report["scoring_version_counts"],
 AssertionError: {} != {'score-v7': 1, 'score-v6': 2}
 - {}
 + {'score-v6': 2, 'score-v7': 1}
 
+======================================================================
+FAIL: test_completeness_six_decimal_rounding (tests.test_service.TestReportEdges.test_completeness_six_decimal_rounding)
 ----------------------------------------------------------------------
-Ran 48 tests in <elapsed>s
+Traceback (most recent call last):
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_service.py", line 290, in test_completeness_six_decimal_rounding
+    self.assertEqual(report["trace_completeness"], 0.333333)
+AssertionError: 1.0 != 0.333333
 
-FAILED (failures=34)
+======================================================================
+FAIL: test_dropped_duration_excluded_from_percentiles (tests.test_service.TestReportEdges.test_dropped_duration_excluded_from_percentiles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_service.py", line 255, in test_dropped_duration_excluded_from_percentiles
+    self.assertEqual(report["stage_duration_p95_ms"]["recall"],
+AssertionError: 5004 != 10
+
+======================================================================
+FAIL: test_duplicate_stale_spans_one_query (tests.test_service.TestReportEdges.test_duplicate_stale_spans_one_query)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_service.py", line 269, in test_duplicate_stale_spans_one_query
+    self.assertEqual(report["stale_queries"], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_shortfall_equality_is_healthy (tests.test_service.TestReportEdges.test_shortfall_equality_is_healthy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_service.py", line 274, in test_shortfall_equality_is_healthy
+    self.assertEqual(report["shortfall_queries"], 0)
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_submit_and_fetch_report_roundtrip (tests.test_service.TestServiceRoutes.test_submit_and_fetch_report_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_service.py", line 93, in test_submit_and_fetch_report_roundtrip
+    self.assertEqual(report["complete_traces"], 3)
+AssertionError: 0 != 3
+
+======================================================================
+FAIL: test_real_http_server_roundtrip (tests.test_service.TestSupportModules.test_real_http_server_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/harbor17328-oeiq79tg/repo/tests/test_service.py", line 209, in test_real_http_server_roundtrip
+    self.assertEqual(posted["report"]["affected_any"], 2)
+AssertionError: 0 != 2
+
+----------------------------------------------------------------------
+Ran 75 tests in <elapsed>s
+
+FAILED (failures=40, skipped=5)
+baseline_nop_exit_code=1

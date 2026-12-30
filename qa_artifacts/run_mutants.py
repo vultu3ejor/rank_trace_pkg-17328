@@ -1,117 +1,124 @@
 # SPDX-License-Identifier: MIT
-# Semantic mutants against the reference implementation. Each mutant is
-# applied to its own fresh reference copy and checked with the behavior
-# suite in failfast mode, four at a time. Results are collected and
-# written back in the fixed MUTANTS order, so the report and the printed
-# lines stay byte identical across runs. A killed mutant stops at its
-# first failing test, so failures reads 1 and tests reads how far the
-# suite got before that failure.
-import concurrent.futures
+"""Mutation gate over the reference implementation.
+
+Each mutant is one exact text replacement applied on top of the
+reference patch in a scratch copy, then judged by the test class
+that owns the behavior. A mutant is killed when its class fails.
+The report records every verdict with no timing fields, so reruns
+are byte identical.
+"""
+
 import json
 import pathlib
 import shutil
+import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from _common import ROOT, apply_patch, failure_count, fresh_copy, run_tests, test_count
+from _common import ENV, ROOT, apply_patch, fresh_copy
 
-PKG = "environment/app/rank_trace_pkg/"
+PKG = "environment/app/rank_trace_pkg"
+CORR = "tests.test_outputs.CorrelationTests"
+GAUGE = "tests.test_outputs.GaugeTests"
+ATTR = "tests.test_outputs.AttributionTests"
+EDGE = "tests.test_outputs.EdgeSemanticsTests"
+SVC = "tests.test_service.TestServiceRoutes"
+SUP = "tests.test_service.TestSupportModules"
+ANTI = "tests.test_anti_cheat.TestAntiCheat"
+EDGE2 = "tests.test_service.TestReportEdges"
+
+# name, file, exact old text, replacement, test class
 MUTANTS = [
-    ("pad_width", "context.py", "zfill(6)", "zfill(4)"),
-    ("raw_correlation", "context.py",
-     'digits = "".join(ch for ch in text if ch.isdigit())', 'digits = ""'),
-    ("percentile_floor", "spans.py", "math.ceil(pct / 100", "math.floor(pct / 100"),
-    ("percentile_index", "spans.py", "min(rank - 1,", "min(rank,"),
-    ("percentile_empty", "spans.py", "if not values:\n        return 0",
-     "if not values:\n        return 7"),
-    ("unknown_stage_kept", "spans.py", "if stage not in STAGES:", "if stage in STAGES:"),
-    ("orphans_zero", "spans.py", "orphan_spans += len(events)", "orphan_spans += 0"),
-    ("complete_four_of_five", "spans.py", "== len(STAGES)", ">= len(STAGES) - 1"),
-    ("present_dropped_only", "spans.py",
-     'return {e.get("stage") for e in events if e.get("status", "ok") != "dropped"}',
-     'return {e.get("stage") for e in events if e.get("status", "ok") == "dropped"}'),
-    ("order_inverted", "spans.py", "sequence != sorted(sequence)",
-     "sequence == sorted(sequence)"),
-    ("gauge_inclusive", "freshness.py", "int(e.get(field, 0)) > limit",
-     "int(e.get(field, 0)) >= limit"),
-    ("live_dropped_only", "freshness.py",
-     'if event.get("stage") == stage and event.get("status", "ok") != "dropped":',
-     'if event.get("stage") == stage and event.get("status", "ok") == "dropped":'),
-    ("gauge_all_queries", "freshness.py",
-     "bad_queries = {tid for tid, _ in bad_rows}",
-     "bad_queries = {tid for tid, _ in rows}"),
-    ("drift_inverted", "attribution.py", "if version != expected_version:",
-     "if version == expected_version:"),
-    ("exemplar_cap_one", "attribution.py", "sorted(ids)[:3]", "sorted(ids)[:1]"),
-    ("exemplar_reverse", "attribution.py", "sorted(ids)[:3]",
-     "sorted(ids, reverse=True)[:3]"),
-    ("stale_swapped", "attribution.py", '"stale_feature": stale_queries',
-     '"stale_feature": lag_queries'),
-    ("union_to_intersection", "report.py", "set().union(*causes.values())",
-     "set.intersection(*causes.values())"),
-    ("shortfall_inclusive", "report.py", "int(event.get(\"candidate_count\", 0)) < min_candidates",
-     "int(event.get(\"candidate_count\", 0)) <= min_candidates"),
-    ("completeness_round2", "report.py", "round(len(complete_ids) / total, 6)",
-     "round(len(complete_ids) / total, 2)"),
-    ("unaffected_total", "report.py", '"unaffected_queries": total - len(affected_any)',
-     '"unaffected_queries": total'),
-    ("unexplained_all", "report.py", '"shortfall_unexplained": len(shortfall - affected_any)',
-     '"shortfall_unexplained": len(shortfall)'),
-    ("stage_count_zero", "report.py", 'stage_counts[event["stage"]] += 1',
-     'stage_counts[event["stage"]] += 0'),
-    ("duration_dropped_only", "report.py",
-     'if event.get("status", "ok") != "dropped":\n                durations',
-     'if event.get("status", "ok") == "dropped":\n                durations'),
-    ("slice_affected_zero", "report.py", 'bucket["affected_any"] += 1',
-     'bucket["affected_any"] += 0'),
-    ("orphan_report_zero", "report.py", '"orphan_spans": orphan_spans',
-     '"orphan_spans": 0'),
-    ("total_plus_one", "report.py", '"total_queries": total',
-     '"total_queries": total + 1'),
-    ("missing_version_label", "report.py", 'version = event.get(field) or "missing"',
-     'version = event.get(field) or "unknown"'),
-    ("drift_events_zero", "report.py", '"drift_events": detail["drift_events"]',
-     '"drift_events": 0'),
-    ("incomplete_swapped", "report.py",
-     '"incomplete_traces": total - len(complete_ids)',
-     '"incomplete_traces": len(complete_ids)'),
+    ("pad_width_5", f"{PKG}/context.py", "digits.zfill(6)", "digits.zfill(5)", CORR),
+    ("pad_removed", f"{PKG}/context.py", '"tr-" + digits.zfill(6)', '"tr-" + digits', CORR),
+    ("digit_scan_alpha", f"{PKG}/context.py", "char.isdigit()", "char.isalpha()", CORR),
+    ("complete_counts_dropped", f"{PKG}/spans.py", "for event in live_events(events)}", "for event in events}", CORR),
+    ("orphan_counts_one", f"{PKG}/spans.py", "orphan_spans += len(events)", "orphan_spans += 1", CORR),
+    ("stage_count_double", f"{PKG}/spans.py", "counts[event[\"stage\"]] += 1", "counts[event[\"stage\"]] += 2", CORR),
+    ("duration_counts_dropped", f"{PKG}/spans.py", "for event in live_events(events):\n            durations", "for event in events:\n            durations", EDGE2),
+    ("percentile_floor", f"{PKG}/stats.py", "math.ceil(pct / 100.0", "math.floor(pct / 100.0", GAUGE),
+    ("percentile_scale", f"{PKG}/stats.py", "pct / 100.0 * len(ordered)", "pct / 1000.0 * len(ordered)", GAUGE),
+    ("gauge_boundary_ge", f"{PKG}/freshness.py", "as_int(event.get(field), 0) > limit", "as_int(event.get(field), 0) >= limit", GAUGE),
+    ("gauge_queries_events", f"{PKG}/freshness.py", "\"queries\": len(violating_queries(bad))", "\"queries\": len(bad)", EDGE2),
+    ("gauge_missing_999", f"{PKG}/freshness.py", "values = [as_int(event.get(field), 0)", "values = [as_int(event.get(field), 999)", EDGE),
+    ("stale_cause_empty", f"{PKG}/attribution.py", "\"stale_feature\": violating_queries(stale_bad)", "\"stale_feature\": set()", ATTR),
+    ("drift_cause_empty", f"{PKG}/attribution.py", "\"scoring_drift\": set(drift[\"query_ids\"])", "\"scoring_drift\": set()", ATTR),
+    ("union_last_wins", f"{PKG}/attribution.py", "union |= causes.get(cause, set())", "union = set(causes.get(cause, set()))", ATTR),
+    ("drift_equality", f"{PKG}/versions.py", "!= expected_version", "== expected_version", GAUGE),
+    ("missing_label_unknown", f"{PKG}/versions.py", "MISSING = \"missing\"", "MISSING = \"unknown\"", GAUGE),
+    ("version_counts_missing", f"{PKG}/versions.py", "label = version_label(event, field)", "label = MISSING", GAUGE),
+    ("shortfall_boundary_le", f"{PKG}/shortfall.py", "as_int(event.get(\"candidate_count\"), 0) < min_candidates", "as_int(event.get(\"candidate_count\"), 0) <= min_candidates", EDGE2),
+    ("ordering_zero", f"{PKG}/ordering.py", "return sum(1 for events in known.values()", "return 0 * sum(1 for events in known.values()", CORR),
+    ("ordering_maxima", f"{PKG}/ordering.py", "if stage not in minima or mono < minima[stage]:", "if stage not in minima or mono > minima[stage]:", EDGE2),
+    ("exemplar_limit_5", f"{PKG}/exemplars.py", "EXEMPLAR_LIMIT = 3", "EXEMPLAR_LIMIT = 5", ATTR),
+    ("exemplar_reverse", f"{PKG}/exemplars.py", "sorted(query_ids)[:limit]", "sorted(query_ids, reverse=True)[:limit]", ATTR),
+    ("slice_affected_skipped", f"{PKG}/slices.py", "bucket[\"affected_any\"] += 1", "bucket[\"affected_any\"] += 0", ATTR),
+    ("slice_queries_double", f"{PKG}/slices.py", "bucket[\"queries\"] += 1", "bucket[\"queries\"] += 2", ATTR),
+    ("report_orphans_zero", f"{PKG}/report.py", "\"orphan_spans\": orphan_spans", "\"orphan_spans\": 0", CORR),
+    ("report_stage_counts_empty", f"{PKG}/report.py", "\"stage_counts\": stage_counts(known)", "\"stage_counts\": {}", CORR),
+    ("report_drift_zero", f"{PKG}/report.py", "\"drift_events\": drift[\"drift_events\"]", "\"drift_events\": 0", GAUGE),
+    ("report_unexplained_zero", f"{PKG}/report.py", "\"shortfall_unexplained\": shortfall[\"shortfall_unexplained\"]", "\"shortfall_unexplained\": 0", ATTR),
+    ("ratio_round_2", f"{PKG}/metrics.py", "round(numerator / denominator, 6)", "round(numerator / denominator, 2)", EDGE2),
+    ("threshold_age_default", f"{PKG}/thresholds.py", "feature_age_ms=as_int(raw.get(\"feature_age_ms\"), 0)", "feature_age_ms=as_int(raw.get(\"feature_age_ms\"), 900000)", EDGE),
+    ("ingestion_status_dropped", f"{PKG}/ingestion.py", "row[\"status\"] = as_text(event.get(\"status\"), \"ok\")", "row[\"status\"] = as_text(event.get(\"status\"), \"dropped\")", EDGE2),
+    ("health_always_degraded", f"{PKG}/health.py", "\"status\": \"ok\" if infra[\"ok\"] else \"degraded\"", "\"status\": \"degraded\"", SVC),
+    ("config_live_flag", f"{PKG}/config.py", "source.get(\"REQUIRE_LIVE_INFRA\", \"0\")) == \"1\"", "source.get(\"REQUIRE_LIVE_INFRA\", \"0\")) == \"yes\"", SUP),
+    ("serialization_nan_kept", f"{PKG}/serialization.py", "return value if math.isfinite(value) else None", "return value", SUP),
+    ("validation_object_open", f"{PKG}/validation.py", "raise BundleError(\"bundle must be a JSON object\")", "return payload", SUP),
+    ("service_missing_200", "environment/app/service.py", "return 404, {\"status\": \"missing\"", "return 200, {\"status\": \"missing\"", SVC),
+    ("db_probe_select_2", f"{PKG}/db_store.py", "cur.execute(\"SELECT 1\")", "cur.execute(\"SELECT 2\")", ANTI),
+    ("cache_sadd_removed", f"{PKG}/cache_store.py", "client.sadd(INDEX_KEY, report_key)", "client.srem(INDEX_KEY, report_key)", ANTI),
+    ("http_not_threading", f"{PKG}/http_api.py", "return ThreadingHTTPServer((host, port)", "return HTTPServer((host, port)", ANTI),
 ]
 
 
-def check_mutant(mutant):
-    name, fname, old, new = mutant
-    tmp, repo = fresh_copy()
+def run_one(mutant):
+    name, filename, old, new, target = mutant
+    tmp, work = fresh_copy()
     try:
-        apply_patch(repo, "solution/reference.patch")
-        path = repo / PKG / fname
+        if apply_patch(work, "solution/reference.patch").returncode != 0:
+            return {"mutant": name, "status": "error",
+                    "detail": "reference patch failed"}
+        path = work / filename
         text = path.read_text(encoding="utf-8")
         if old not in text:
-            raise SystemExit("mutant anchor missing: " + name)
+            return {"mutant": name, "status": "error",
+                    "detail": "pattern not found"}
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
-        proc = run_tests(repo, "tests.test_outputs", failfast=True)
-        output = proc.stdout + proc.stderr
-        return {"name": name, "file": fname, "killed": proc.returncode != 0,
-                "failures": failure_count(output),
-                "tests": test_count(output)}
+        env = dict(ENV, HARBOR_APP_DIR=str(work / "environment" / "app"))
+        for key in ("PGHOST", "REQUIRE_LIVE_INFRA", "REDIS_HOST"):
+            env.pop(key, None)
+        proc = subprocess.run(
+            [sys.executable, "-B", "-m", "unittest", target],
+            cwd=work, capture_output=True, text=True, env=env,
+            timeout=180)
+        return {"mutant": name, "file": filename,
+                "status": "killed" if proc.returncode != 0
+                else "survived",
+                "test_target": target, "test_exit": proc.returncode}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main():
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(check_mutant, MUTANTS))
-    for result in results:
-        print("%s killed=%s failures=%d" % (result["name"],
-                                            str(result["killed"]).lower(),
-                                            result["failures"]))
-    killed = sum(1 for r in results if r["killed"])
-    report = {"mutants": results, "total": len(results), "killed": killed,
-              "survived": len(results) - killed,
-              "kill_rate": round(killed / len(results), 4) if results else 0}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(run_one, MUTANTS))
+    killed = sum(1 for r in results if r["status"] == "killed")
+    total = len(results)
+    report = {"total_mutants": total, "killed": killed,
+              "survived": total - killed,
+              "kill_rate_pct": round(100.0 * killed / total, 2)
+              if total else 0,
+              "mutants": results}
     (ROOT / "qa_artifacts" / "mutation_report.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print("mutation kill_rate=%s killed=%d/%d" % (report["kill_rate"], killed, len(results)))
-    return 0 if report["kill_rate"] >= 0.85 else 1
+        json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"mutants total={total} killed={killed} "
+          f"kill_rate_pct={report['kill_rate_pct']}")
+    for row in results:
+        if row["status"] != "killed":
+            print("NOT KILLED:", row)
+    return 0 if total >= 30 and report["kill_rate_pct"] >= 95 else 1
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
-  "milestone_id": "M1",
-  "name": "correlation",
-  "gate": "orphan_spans == 0 and complete_traces == total_queries on joined formats",
-  "replay_command": "python3 qa_artifacts/run_milestones.py",
+  "milestone_id": "m1",
+  "name": "Starting baseline",
+  "checkpoint_dir": "checkpoints/m1",
+  "replay_command": "sh checkpoints/m1/verify.sh",
   "expected_exit_code": 0
 }

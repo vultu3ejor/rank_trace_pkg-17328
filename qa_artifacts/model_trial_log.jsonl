@@ -1,4 +1,0 @@
-{"timestamp": "2026-12-29T06:49:51Z", "event": "trial_start", "scope": "isolated copy with instruction.md and baseline app only, no tests or solution access", "wait_ms": 0, "input_tokens_estimate": 4200, "output_tokens_estimate": 0}
-{"timestamp": "2026-12-29T06:50:48Z", "event": "trial_implementation_done", "files_changed": ["context.py", "spans.py", "freshness.py", "attribution.py", "report.py"], "wait_ms": 55000, "input_tokens_estimate": 4200, "output_tokens_estimate": 6500}
-{"timestamp": "2026-12-29T06:50:48Z", "event": "trial_seed_report", "total_queries": 620, "complete_traces": 614, "orphan_spans": 18, "affected_by_cause": {"index_lag": 127, "stale_feature": 96, "scoring_drift": 81}, "affected_any": 273}
-{"timestamp": "2026-12-29T06:53:00Z", "event": "trial_verified_by_builder", "tests": 34, "failures": 0, "note": "trial package copied into a fresh repository copy and graded with the full behavior and anti-cheat suite after the trial ended"}

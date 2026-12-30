@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: MIT
+"""Shared helpers for the offline QA gates."""
+
 import os
 import pathlib
 import re
@@ -7,54 +9,44 @@ import subprocess
 import sys
 import tempfile
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+TEST_TARGETS = ("tests.test_outputs", "tests.test_service",
+                "tests.test_anti_cheat", "tests.test_live_integration")
 
 
 def fresh_copy():
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="rank_trace_qa_"))
-    dst = tmp / "repo"
-    shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns(
-        ".git", "__pycache__", "*.pyc", "output"))
-    return tmp, dst
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="harbor17328-"))
+    work = tmp / "repo"
+    shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(
+        ".git", "__pycache__", "*.pyc"))
+    return tmp, work
 
 
-def apply_patch(repo, patch_rel):
-    proc = subprocess.run(
-        [sys.executable, "solution/apply_patch.py", "--root", ".", patch_rel],
-        cwd=str(repo), capture_output=True, text=True, timeout=120)
+def apply_patch(work, patch_rel):
+    proc = subprocess.run(["git", "apply", patch_rel], cwd=work,
+                          capture_output=True, text=True, env=ENV)
     if proc.returncode != 0:
-        raise SystemExit("patch failed %s: %s" % (patch_rel, proc.stderr))
+        proc = subprocess.run(["patch", "-p1", "-i", patch_rel],
+                              cwd=work, capture_output=True,
+                              text=True, env=ENV)
     return proc
 
 
-def run_tests(repo, module=None, failfast=False):
-    cmd = [sys.executable, "-m", "unittest"]
-    if failfast:
-        cmd.append("-f")
-    if module:
-        cmd.append(module)
-    else:
-        cmd += ["discover", "-s", "tests"]
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    proc = subprocess.run(cmd, cwd=str(repo), env=env,
-                          capture_output=True, text=True, timeout=300)
-    return proc
+def run_tests(work, targets=TEST_TARGETS):
+    env = dict(ENV, HARBOR_APP_DIR=str(work / "environment" / "app"))
+    # Live tests must skip in offline gates even if the caller
+    # shell happens to carry live variables.
+    for name in ("PGHOST", "REQUIRE_LIVE_INFRA", "REDIS_HOST"):
+        env.pop(name, None)
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "unittest", *targets],
+        cwd=work, capture_output=True, text=True, env=env,
+        timeout=300)
 
 
-def normalize(text, repo):
-    text = text.replace(str(repo), ".")
+def normalize_log(text):
+    """Strip run durations so logs are byte stable across reruns."""
     text = re.sub(r"in [0-9]+\.[0-9]+s", "in <elapsed>s", text)
+    text = re.sub(r"duration_s=[0-9.]+", "duration_s=<elapsed>", text)
     return text
-
-
-def failure_count(output):
-    match = re.search(r"FAILED \(failures=(\d+)", output)
-    if match:
-        return int(match.group(1))
-    match = re.search(r"FAILED \(errors=(\d+)", output)
-    return int(match.group(1)) if match else 0
-
-
-def test_count(output):
-    match = re.search(r"Ran (\d+) tests?", output)
-    return int(match.group(1)) if match else 0

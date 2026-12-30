@@ -1,11 +1,14 @@
 # Milestones
 
-M1 correlation repair comes first because every later statistic joins on
-the canonical trace id. M2 gauges and M3 attribution both depend on M1
-and can proceed in either order. M4 evidence depends on M2 and M3.
-Each checkpoint directory holds a machine readable gate plus a short
-note. `qa_artifacts/run_milestones.py` replays all four gates against a
-reference-patched copy and writes `qa_artifacts/milestones_report.json`.
-`trace.jsonl` records timestamp, wait and token estimates per milestone
-for the build that produced this package. Token counts are estimates
-recorded by the builder, not metered billing data.
+m1 is the starting baseline over the seeded bundle. m2 repairs
+correlation and span grouping, because every later statistic joins
+on the canonical trace id. m3 repairs gauges, version drift, and
+per-cause attribution on top of m2. m4 completes the report
+contract, including ordering, exemplars, and slice accounting, and
+the live Postgres, Redis, and HTTP paths.
+
+Each checkpoint directory holds a verify.sh gate, a state file, and
+for m2 onward a cumulative patch from the baseline. Gates run in a
+scratch copy and leave this tree untouched. The milestone replay
+in qa_artifacts/run_milestones.py checks the DAG is acyclic and
+runs every gate.

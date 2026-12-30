@@ -1,218 +1,288 @@
 {
-  "kill_rate": 1.0,
-  "killed": 30,
+  "total_mutants": 40,
+  "killed": 40,
+  "survived": 0,
+  "kill_rate_pct": 100.0,
   "mutants": [
     {
-      "failures": 1,
-      "file": "context.py",
-      "killed": true,
-      "name": "pad_width",
-      "tests": 21
+      "mutant": "pad_width_5",
+      "file": "environment/app/rank_trace_pkg/context.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "context.py",
-      "killed": true,
-      "name": "raw_correlation",
-      "tests": 1
+      "mutant": "pad_removed",
+      "file": "environment/app/rank_trace_pkg/context.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "percentile_floor",
-      "tests": 35
+      "mutant": "digit_scan_alpha",
+      "file": "environment/app/rank_trace_pkg/context.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "percentile_index",
-      "tests": 26
+      "mutant": "complete_counts_dropped",
+      "file": "environment/app/rank_trace_pkg/spans.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "percentile_empty",
-      "tests": 10
+      "mutant": "orphan_counts_one",
+      "file": "environment/app/rank_trace_pkg/spans.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "unknown_stage_kept",
-      "tests": 1
+      "mutant": "stage_count_double",
+      "file": "environment/app/rank_trace_pkg/spans.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "orphans_zero",
-      "tests": 5
+      "mutant": "duration_counts_dropped",
+      "file": "environment/app/rank_trace_pkg/spans.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestReportEdges",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "complete_four_of_five",
-      "tests": 5
+      "mutant": "percentile_floor",
+      "file": "environment/app/rank_trace_pkg/stats.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.GaugeTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "present_dropped_only",
-      "tests": 5
+      "mutant": "percentile_scale",
+      "file": "environment/app/rank_trace_pkg/stats.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.GaugeTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "spans.py",
-      "killed": true,
-      "name": "order_inverted",
-      "tests": 13
+      "mutant": "gauge_boundary_ge",
+      "file": "environment/app/rank_trace_pkg/freshness.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.GaugeTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "freshness.py",
-      "killed": true,
-      "name": "gauge_inclusive",
-      "tests": 44
+      "mutant": "gauge_queries_events",
+      "file": "environment/app/rank_trace_pkg/freshness.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestReportEdges",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "freshness.py",
-      "killed": true,
-      "name": "live_dropped_only",
-      "tests": 1
+      "mutant": "gauge_missing_999",
+      "file": "environment/app/rank_trace_pkg/freshness.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.EdgeSemanticsTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "freshness.py",
-      "killed": true,
-      "name": "gauge_all_queries",
-      "tests": 1
+      "mutant": "stale_cause_empty",
+      "file": "environment/app/rank_trace_pkg/attribution.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "attribution.py",
-      "killed": true,
-      "name": "drift_inverted",
-      "tests": 1
+      "mutant": "drift_cause_empty",
+      "file": "environment/app/rank_trace_pkg/attribution.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "attribution.py",
-      "killed": true,
-      "name": "exemplar_cap_one",
-      "tests": 2
+      "mutant": "union_last_wins",
+      "file": "environment/app/rank_trace_pkg/attribution.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "attribution.py",
-      "killed": true,
-      "name": "exemplar_reverse",
-      "tests": 2
+      "mutant": "drift_equality",
+      "file": "environment/app/rank_trace_pkg/versions.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.GaugeTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "attribution.py",
-      "killed": true,
-      "name": "stale_swapped",
-      "tests": 1
+      "mutant": "missing_label_unknown",
+      "file": "environment/app/rank_trace_pkg/versions.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.GaugeTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "union_to_intersection",
-      "tests": 1
+      "mutant": "version_counts_missing",
+      "file": "environment/app/rank_trace_pkg/versions.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.GaugeTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "shortfall_inclusive",
-      "tests": 27
+      "mutant": "shortfall_boundary_le",
+      "file": "environment/app/rank_trace_pkg/shortfall.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestReportEdges",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "completeness_round2",
-      "tests": 9
+      "mutant": "ordering_zero",
+      "file": "environment/app/rank_trace_pkg/ordering.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "unaffected_total",
-      "tests": 1
+      "mutant": "ordering_maxima",
+      "file": "environment/app/rank_trace_pkg/ordering.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestReportEdges",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "unexplained_all",
-      "tests": 6
+      "mutant": "exemplar_limit_5",
+      "file": "environment/app/rank_trace_pkg/exemplars.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "stage_count_zero",
-      "tests": 10
+      "mutant": "exemplar_reverse",
+      "file": "environment/app/rank_trace_pkg/exemplars.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "duration_dropped_only",
-      "tests": 10
+      "mutant": "slice_affected_skipped",
+      "file": "environment/app/rank_trace_pkg/slices.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "slice_affected_zero",
-      "tests": 7
+      "mutant": "slice_queries_double",
+      "file": "environment/app/rank_trace_pkg/slices.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "orphan_report_zero",
-      "tests": 5
+      "mutant": "report_orphans_zero",
+      "file": "environment/app/rank_trace_pkg/report.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "total_plus_one",
-      "tests": 5
+      "mutant": "report_stage_counts_empty",
+      "file": "environment/app/rank_trace_pkg/report.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.CorrelationTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "missing_version_label",
-      "tests": 30
+      "mutant": "report_drift_zero",
+      "file": "environment/app/rank_trace_pkg/report.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.GaugeTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "drift_events_zero",
-      "tests": 39
+      "mutant": "report_unexplained_zero",
+      "file": "environment/app/rank_trace_pkg/report.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.AttributionTests",
+      "test_exit": 1
     },
     {
-      "failures": 1,
-      "file": "report.py",
-      "killed": true,
-      "name": "incomplete_swapped",
-      "tests": 10
+      "mutant": "ratio_round_2",
+      "file": "environment/app/rank_trace_pkg/metrics.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestReportEdges",
+      "test_exit": 1
+    },
+    {
+      "mutant": "threshold_age_default",
+      "file": "environment/app/rank_trace_pkg/thresholds.py",
+      "status": "killed",
+      "test_target": "tests.test_outputs.EdgeSemanticsTests",
+      "test_exit": 1
+    },
+    {
+      "mutant": "ingestion_status_dropped",
+      "file": "environment/app/rank_trace_pkg/ingestion.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestReportEdges",
+      "test_exit": 1
+    },
+    {
+      "mutant": "health_always_degraded",
+      "file": "environment/app/rank_trace_pkg/health.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestServiceRoutes",
+      "test_exit": 1
+    },
+    {
+      "mutant": "config_live_flag",
+      "file": "environment/app/rank_trace_pkg/config.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestSupportModules",
+      "test_exit": 1
+    },
+    {
+      "mutant": "serialization_nan_kept",
+      "file": "environment/app/rank_trace_pkg/serialization.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestSupportModules",
+      "test_exit": 1
+    },
+    {
+      "mutant": "validation_object_open",
+      "file": "environment/app/rank_trace_pkg/validation.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestSupportModules",
+      "test_exit": 1
+    },
+    {
+      "mutant": "service_missing_200",
+      "file": "environment/app/service.py",
+      "status": "killed",
+      "test_target": "tests.test_service.TestServiceRoutes",
+      "test_exit": 1
+    },
+    {
+      "mutant": "db_probe_select_2",
+      "file": "environment/app/rank_trace_pkg/db_store.py",
+      "status": "killed",
+      "test_target": "tests.test_anti_cheat.TestAntiCheat",
+      "test_exit": 1
+    },
+    {
+      "mutant": "cache_sadd_removed",
+      "file": "environment/app/rank_trace_pkg/cache_store.py",
+      "status": "killed",
+      "test_target": "tests.test_anti_cheat.TestAntiCheat",
+      "test_exit": 1
+    },
+    {
+      "mutant": "http_not_threading",
+      "file": "environment/app/rank_trace_pkg/http_api.py",
+      "status": "killed",
+      "test_target": "tests.test_anti_cheat.TestAntiCheat",
+      "test_exit": 1
     }
-  ],
-  "survived": 0,
-  "total": 30
+  ]
 }

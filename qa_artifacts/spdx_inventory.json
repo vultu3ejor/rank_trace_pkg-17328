@@ -1,46 +1,84 @@
 {
-  "base_image": "python:3.12-slim pinned by digest in Dockerfile",
-  "copyleft_hits": [],
-  "imports": [
-    "_common",
-    "argparse",
-    "ast",
-    "concurrent",
-    "json",
-    "os",
-    "pathlib",
-    "random",
-    "rank_trace_pkg",
-    "re",
-    "shutil",
-    "subprocess",
-    "sys",
-    "tempfile",
-    "unittest"
+  "runtime_dependencies": [
+    {
+      "name": "pg8000",
+      "version": "1.31.2",
+      "spdx": "BSD-3-Clause",
+      "direct": true
+    },
+    {
+      "name": "redis",
+      "version": "5.2.1",
+      "spdx": "MIT",
+      "direct": true
+    }
   ],
-  "license": "MIT",
-  "python_files": [
-    "environment/app/rank_trace_pkg/__init__.py",
-    "environment/app/rank_trace_pkg/attribution.py",
-    "environment/app/rank_trace_pkg/context.py",
-    "environment/app/rank_trace_pkg/freshness.py",
-    "environment/app/rank_trace_pkg/report.py",
-    "environment/app/rank_trace_pkg/spans.py",
-    "environment/app/seed.py",
-    "environment/app/service.py",
-    "solution/apply_patch.py",
-    "tests/__init__.py",
-    "tests/test_anti_cheat.py",
-    "tests/test_outputs.py",
-    "qa_artifacts/_common.py",
-    "qa_artifacts/compliance_scan.py",
-    "qa_artifacts/run_checks.py",
-    "qa_artifacts/run_milestones.py",
-    "qa_artifacts/run_mutants.py",
-    "qa_artifacts/run_negative_controls.py"
+  "transitive_dependencies": [
+    {
+      "name": "scramp",
+      "spdx": "BSD-3-Clause",
+      "via": "pg8000"
+    },
+    {
+      "name": "asn1crypto",
+      "spdx": "MIT",
+      "via": "scramp"
+    },
+    {
+      "name": "python-dateutil",
+      "spdx": "Apache-2.0",
+      "via": "pg8000"
+    },
+    {
+      "name": "tzdata",
+      "spdx": "Apache-2.0",
+      "via": "python-dateutil"
+    },
+    {
+      "name": "async-timeout",
+      "spdx": "Apache-2.0",
+      "via": "redis on Python below 3.11.3 only"
+    }
   ],
-  "runtime_dependencies": [],
-  "secret_hits": [],
-  "spdx_missing": [],
-  "third_party_dependencies": []
+  "components": [
+    {
+      "name": "python",
+      "version": "3.12",
+      "spdx": "PSF-2.0",
+      "role": "runtime"
+    },
+    {
+      "name": "pg8000",
+      "version": "1.31.2",
+      "spdx": "BSD-3-Clause",
+      "role": "Postgres DBAPI driver"
+    },
+    {
+      "name": "redis",
+      "version": "5.2.1",
+      "spdx": "MIT",
+      "role": "Redis client"
+    },
+    {
+      "name": "postgres",
+      "version": "16.4-alpine",
+      "spdx": "PostgreSQL",
+      "role": "compose db service image"
+    },
+    {
+      "name": "redis server",
+      "version": "7.2-alpine",
+      "spdx": "BSD-3-Clause",
+      "role": "compose cache service image"
+    },
+    {
+      "name": "this repository",
+      "version": "3.0.0",
+      "spdx": "MIT",
+      "role": "original task code and docs"
+    }
+  ],
+  "copyleft_dependency_hits": 0,
+  "secret_pattern_hits": 0,
+  "files_scanned": 83
 }

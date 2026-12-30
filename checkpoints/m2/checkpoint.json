@@ -1,7 +1,7 @@
 {
-  "milestone_id": "M2",
-  "name": "gauges",
-  "gate": "index_lag p50 == 30 and p95 == 1000 on the five value fixture",
-  "replay_command": "python3 qa_artifacts/run_milestones.py",
+  "milestone_id": "m2",
+  "name": "Correlation and grouping",
+  "checkpoint_dir": "checkpoints/m2",
+  "replay_command": "sh checkpoints/m2/verify.sh",
   "expected_exit_code": 0
 }

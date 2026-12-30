@@ -1,0 +1,7 @@
+{
+  "milestone_id": "m4",
+  "title": "Full report contract",
+  "checkpoint": "checkpoints/m4",
+  "cumulative_patch": "checkpoints/m4/cumulative.patch",
+  "verify": "checkpoints/m4/verify.sh"
+}

@@ -1,5 +1,3 @@
-# M2 gauges
+# Checkpoint m2
 
-Gate: index_lag p50 == 30 and p95 == 1000 on the five value fixture.
-
-Replay with `python3 qa_artifacts/run_milestones.py` from the repository root. Exit code 0 means the gate held on a fresh reference-patched copy.
+Correlation and grouping. Run verify.sh from anywhere; it copies the starting tree to a scratch directory, applies the cumulative patch when one exists, and judges by the test exit code.

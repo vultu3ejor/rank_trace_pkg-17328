@@ -1,33 +1,42 @@
 {
-  "all_passed": true,
-  "detail": {
-    "M1": {
-      "complete_traces": 3,
-      "orphan_spans": 0
+  "acyclic": true,
+  "checkpoints": [
+    {
+      "id": "m1",
+      "checkpoint": "checkpoints/m1",
+      "dir_exists": true,
+      "verify_exists": true,
+      "verify_executable": true,
+      "verify_exit": 0,
+      "passed": true
     },
-    "M2": {
-      "index_lag_p50_ms": 30,
-      "index_lag_p95_ms": 1000
+    {
+      "id": "m2",
+      "checkpoint": "checkpoints/m2",
+      "dir_exists": true,
+      "verify_exists": true,
+      "verify_executable": true,
+      "verify_exit": 0,
+      "passed": true
     },
-    "M3": {
-      "affected_any": 2,
-      "affected_by_cause": {
-        "index_lag": 2,
-        "scoring_drift": 1,
-        "stale_feature": 1
-      }
+    {
+      "id": "m3",
+      "checkpoint": "checkpoints/m3",
+      "dir_exists": true,
+      "verify_exists": true,
+      "verify_executable": true,
+      "verify_exit": 0,
+      "passed": true
     },
-    "M4": {
-      "checkpoints_present": true,
-      "dag_acyclic": true,
-      "seed_affected_any": 273,
-      "seed_total_queries": 620
+    {
+      "id": "m4",
+      "checkpoint": "checkpoints/m4",
+      "dir_exists": true,
+      "verify_exists": true,
+      "verify_executable": true,
+      "verify_exit": 0,
+      "passed": true
     }
-  },
-  "gates": {
-    "M1": true,
-    "M2": true,
-    "M3": true,
-    "M4": true
-  }
+  ],
+  "passed": true
 }

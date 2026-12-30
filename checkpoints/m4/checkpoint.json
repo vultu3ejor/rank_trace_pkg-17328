@@ -1,7 +1,7 @@
 {
-  "milestone_id": "M4",
-  "name": "evidence",
-  "gate": "seed report identical across two runs and checksum manifest verifies",
-  "replay_command": "python3 qa_artifacts/run_milestones.py",
+  "milestone_id": "m4",
+  "name": "Full report contract",
+  "checkpoint_dir": "checkpoints/m4",
+  "replay_command": "sh checkpoints/m4/verify.sh",
   "expected_exit_code": 0
 }

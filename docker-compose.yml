@@ -1,26 +1,128 @@
 services:
-  app:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: rank_trace
+      POSTGRES_USER: rank_trace
+      POSTGRES_PASSWORD: rank_trace
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rank_trace -d rank_trace"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    mem_limit: 768m
+    cpus: 1.0
+  cache:
+    image: redis:7.2-alpine
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    mem_limit: 384m
+    cpus: 0.5
+  api:
     build: .
     environment:
       PYTHONDONTWRITEBYTECODE: "1"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rank_trace
+      PGUSER: rank_trace
+      PGPASSWORD: rank_trace
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      API_HOST: 0.0.0.0
+      API_PORT: "8080"
+      REQUIRE_LIVE_INFRA: "1"
+    volumes:
+      - ./environment/app:/app/environment/app:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
     networks:
       - internal
-    mem_limit: 1g
-    cpus: 2.0
+    healthcheck:
+      test: ["CMD", "python3", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
     read_only: true
     tmpfs:
       - /tmp
+    mem_limit: 768m
+    cpus: 1.0
+    command: ["python3", "-B", "environment/app/main.py", "--serve"]
   solve:
     build: .
     profiles: ["solve"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rank_trace
+      PGUSER: rank_trace
+      PGPASSWORD: rank_trace
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      API_BASE_URL: http://api:8080
     volumes:
-      - ./environment/app:/app
-      - ./solution:/solution:ro
+      - ./environment/app:/app/environment/app
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
     networks:
       - internal
-    mem_limit: 1g
-    cpus: 2.0
-    command: ["sh", "/solution/solve.sh"]
+    mem_limit: 768m
+    cpus: 1.0
+    command: ["python3", "-B", "environment/app/main.py"]
+  verify:
+    build: .
+    profiles: ["verify"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rank_trace
+      PGUSER: rank_trace
+      PGPASSWORD: rank_trace
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      API_BASE_URL: http://api:8080
+      REQUIRE_LIVE_INFRA: "1"
+    volumes:
+      - ./environment/app:/app/environment/app:ro
+      - ./tests:/app/tests:ro
+      - ./fixtures:/app/fixtures:ro
+      - ./db/init:/app/db/init:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 1024m
+    cpus: 1.5
+    command: ["python3", "-B", "-m", "unittest", "tests.test_outputs", "tests.test_service", "tests.test_anti_cheat", "tests.test_live_integration", "-v"]
 networks:
   internal:
+    driver: bridge
     internal: true

@@ -1,61 +1,32 @@
 {
   "milestones": [
     {
-      "id": "M1",
-      "title": "trace correlation repair",
+      "id": "m1",
+      "title": "Starting baseline and seeded bundle",
       "depends_on": [],
-      "checkpoint": "checkpoints/m1/checkpoint.json",
-      "checkpoint_dir": "checkpoints/m1",
-      "gate": "zero orphan spans on joined stage formats, completeness exact"
+      "checkpoint": "checkpoints/m1",
+      "checkpoint_dir": "checkpoints/m1"
     },
     {
-      "id": "M2",
-      "title": "freshness and lag gauges",
-      "depends_on": [
-        "M1"
-      ],
-      "checkpoint": "checkpoints/m2/checkpoint.json",
-      "checkpoint_dir": "checkpoints/m2",
-      "gate": "nearest-rank p50 and p95 match hand computed fixtures"
+      "id": "m2",
+      "title": "Trace correlation and span grouping",
+      "depends_on": ["m1"],
+      "checkpoint": "checkpoints/m2",
+      "checkpoint_dir": "checkpoints/m2"
     },
     {
-      "id": "M3",
-      "title": "per-cause attribution",
-      "depends_on": [
-        "M1"
-      ],
-      "checkpoint": "checkpoints/m3/checkpoint.json",
-      "checkpoint_dir": "checkpoints/m3",
-      "gate": "exact affected counts per cause with overlap union"
+      "id": "m3",
+      "title": "Gauges, versions, and attribution",
+      "depends_on": ["m2"],
+      "checkpoint": "checkpoints/m3",
+      "checkpoint_dir": "checkpoints/m3"
     },
     {
-      "id": "M4",
-      "title": "evidence pack and replay",
-      "depends_on": [
-        "M2",
-        "M3"
-      ],
-      "checkpoint": "checkpoints/m4/checkpoint.json",
-      "checkpoint_dir": "checkpoints/m4",
-      "gate": "identical report on rebuild, checksums verify"
+      "id": "m4",
+      "title": "Full report contract and live services",
+      "depends_on": ["m3"],
+      "checkpoint": "checkpoints/m4",
+      "checkpoint_dir": "checkpoints/m4"
     }
-  ],
-  "edges": [
-    [
-      "M1",
-      "M2"
-    ],
-    [
-      "M1",
-      "M3"
-    ],
-    [
-      "M2",
-      "M4"
-    ],
-    [
-      "M3",
-      "M4"
-    ]
   ]
 }
