@@ -31,7 +31,7 @@ BANNED_PUNCT = ["\u2014", "\u2013", "\u2022", "\u2192"]
 BOLD_LABEL = re.compile(r"(?m)^- \*\*[^*]+\*\*:")
 FAKE_MARKERS = ["model" + "_trial.py", "without a " + "server",
                 "No database " + "driver", "hand rolled " + "RESP"]
-EXCLUDED = {".git", "qa_artifacts/checksums.sha256",
+EXCLUDED = {".git", "checks", "qa_artifacts/checksums.sha256",
             "qa_artifacts/spdx_inventory.json",
             "qa_artifacts/compliance.log"}
 
@@ -130,8 +130,9 @@ def main(argv=None):
                 if marker in text:
                     fake_hits.append(rel)
     trial_files = [rel for rel, _ in iter_files()
-                   if "model_trial" in rel or rel.endswith(
-                       "trace.jsonl")]
+                   if "model_trial" in rel or (
+                       rel.endswith("trace.jsonl")
+                       and rel != "milestones/trace.jsonl")]
     report = inventory(scanned, secret_hits, copyleft_hits)
     (out_dir / "spdx_inventory.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8")

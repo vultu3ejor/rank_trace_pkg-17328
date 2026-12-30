@@ -1,0 +1,59 @@
+# Live Docker Verification Proof (#17328 V3.0.0)
+
+- Static AST Reachability: {'skipped': True, 'orphans': []}
+- Exact Duplicate Code/SQL Files: 0
+- Compose Services: ['db', 'cache', 'api', 'solve', 'verify'] (valid=True, drivers_match=True)
+- Patch Divergence (`reference.patch` vs `alt_impl.patch`): SequenceMatcher = 0.229
+- Solve Container Isolation: True
+
+## NOP (Untouched Starter)
+- runner: live_docker_compose
+- verify_rc: 1
+- tail:
+res_and_redis (tests.test_live_integration.TestLiveIntegration.test_report_lands_in_postgres_and_redis)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_live_integration.py", line 153, in test_report_lands_in_postgres_and_redis
+    self.assertEqual(report["complete_traces"], 3)
+AssertionError: 0 != 3
+
+----------------------------------------------------------------------
+Ran 75 tests in 42.891s
+
+FAILED (failures=42)
+
+## Oracle Reference Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- live_pg_proof:
+4
+3190
+- live_redis_proof:
+9
+total_commands_processed:128
+keyspace_hits:8
+keyspace_misses:1
+- tail:
+h_reports_live_dependencies) ... ok
+test_postgres_schema_present (tests.test_live_integration.TestLiveIntegration.test_postgres_schema_present) ... ok
+test_report_lands_in_postgres_and_redis (tests.test_live_integration.TestLiveIntegration.test_report_lands_in_postgres_and_redis) ... ok
+test_resubmit_replaces_rows (tests.test_live_integration.TestLiveIntegration.test_resubmit_replaces_rows) ... ok
+
+----------------------------------------------------------------------
+Ran 75 tests in 43.600s
+
+OK
+
+## Alternative Independent Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- tail:
+h_reports_live_dependencies) ... ok
+test_postgres_schema_present (tests.test_live_integration.TestLiveIntegration.test_postgres_schema_present) ... ok
+test_report_lands_in_postgres_and_redis (tests.test_live_integration.TestLiveIntegration.test_report_lands_in_postgres_and_redis) ... ok
+test_resubmit_replaces_rows (tests.test_live_integration.TestLiveIntegration.test_resubmit_replaces_rows) ... ok
+
+----------------------------------------------------------------------
+Ran 75 tests in 44.512s
+
+OK
